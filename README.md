@@ -86,6 +86,10 @@ win-forge/
 └── scripts/
     ├── audit_system.ps1      # Read-only OS, RAM, Known Folders & 5-layer startup audit
     ├── audit_disk.ps1        # Read-only junction-safe disk & cache audit
+    ├── audit_gaps.ps1        # Read-only developer, AI agent/IDE, office & personal space + coverage
+    ├── audit_worktrees.ps1   # Read-only git worktree audit (people & AI agents)
+    ├── audit_apps.ps1        # Read-only app inventory, unused apps & winget updates
+    ├── audit_projects.ps1    # Opt-in, read-only project dependency update scan
     └── audit_drivers.ps1     # Read-only signed driver & Windows Update driver check
 ```
 
@@ -118,6 +122,12 @@ To actively track and maintain your PC over time:
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\audit_system.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\audit_disk.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\audit_drivers.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\audit_gaps.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\audit_worktrees.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\audit_apps.ps1
+# Opt-in (uses package registries): list projects, then check the ones you pick
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\audit_projects.ps1 -List
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\audit_projects.ps1 C:\path\to\project
 ```
 
 ---

@@ -5,9 +5,12 @@ description: >-
   de-bloating, OneDrive removal, dev/gaming tuning, and driver update workflow.
   Use when the user asks to clean up, speed up, audit disk space, inspect Task
   Manager/startup bloat, disable OneDrive safely, or check/update drivers on Windows.
+  Also covers developer, AI agent/IDE and office/personal space, git worktrees,
+  installed apps with unused detection, available app updates (winget) and an
+  opt-in project dependency update scan.
 metadata:
-  version: 1.1.0
-  forge_spec: 1.0.0
+  version: 1.2.0
+  forge_spec: 1.1.0
 ---
 
 # Win-Forge (v1)
@@ -18,11 +21,11 @@ An interactive, step-by-step Windows 10 & Windows 11 optimization and cleanup sk
 
 ## Core Execution Rules (Interactive & One-by-One)
 
-1. **Never modify anything during initial discovery; always baseline disk, performance, and driver states first.** Before proposing or executing any changes, run [audit_system.ps1](./scripts/audit_system.ps1), [audit_disk.ps1](./scripts/audit_disk.ps1), and [audit_drivers.ps1](./scripts/audit_drivers.ps1) read-only to record current disk space, CPU/RAM load, power/performance flags, GPU routing, startup state, and pending driver updates.
+1. **Never modify anything during initial discovery; always baseline disk, performance, and driver states first.** Before proposing or executing any changes, run [audit_system.ps1](./scripts/audit_system.ps1), [audit_disk.ps1](./scripts/audit_disk.ps1), [audit_gaps.ps1](./scripts/audit_gaps.ps1), [audit_worktrees.ps1](./scripts/audit_worktrees.ps1), [audit_apps.ps1](./scripts/audit_apps.ps1) and [audit_drivers.ps1](./scripts/audit_drivers.ps1) read-only to record current disk space, CPU/RAM load, power/performance flags, GPU routing, startup state, and pending driver updates.
 2. **Present scannable findings with clear trade-offs.** Never dump dense prose paragraphs alongside a duplicate bottom list. Always organize Phase 1 output under these exact 3 numbered sections:
    - **1. System, Performance & Display State** — compact summary table (`OS & Power`, `CPU & RAM`, `Performance Flags`, `GPU Routing`, `SSD Health` with `🟢 Healthy` / `🟡 Review` / `🔴 Action Needed` tags).
-   - **2. Storage & Caches** — clean `Storage Snapshot` table (`Folder / Cache`, `Size`, `Notes`—never an inline run-on line).
-   - **3. Startups, Services, Apps & Drivers** — brief **Drivers & BIOS** status, a **Merged Numbered Action Table** (`#`, `Item`, `Size / RAM`, `What It Does`, `If Disabled / Removed`, `Tag` — `🟢 Safe` / `🟡 Conditional` / `🎮 Gaming`), **Already Clean / Protected** formatted as **nested bullets** (category header bullet + indented sub-bullets, never semicolon-separated inline text), and `"Reply with the numbers to run (e.g., 1, 2)"`.
+   - **2. Storage & Caches** — clean `Storage Snapshot` table (`Folder / Cache`, `Size`, `Notes`—never an inline run-on line), then a **Beyond the Basic Caches** table from `audit_gaps.ps1` and `audit_worktrees.ps1` (`Area` (Developer / AI agents & IDE / Office / Personal / Worktrees), `Item`, `Size`, `How to remove`, `Flags`) and one **Coverage** line listing large folders no rule explains. Personal folders show only counts and sizes, never file names.
+   - **3. Startups, Services, Apps & Drivers** — brief **Drivers & BIOS** status, a **Merged Numbered Action Table** (`#`, `Item`, `Size / RAM`, `What It Does`, `If Disabled / Removed`, `Tag` — `🟢 Safe` / `🟡 Conditional` / `🎮 Gaming`), **Already Clean / Protected** formatted as **nested bullets** (category header bullet + indented sub-bullets, never semicolon-separated inline text), an **Apps** summary from `audit_apps.ps1` (total apps, `UNUSED` apps and their size, top 5 largest, `NO_USAGE_DATA` count) with an **App Updates** table (`App`, `Installed`, `Available`, `How to update`), and `"Reply with the numbers to run (e.g., 1, 2)"`. When the user is a developer, end with one line offering the opt-in **Project Dependency Scan** (Module 8); never run it without a yes.
 3. **Wait for user selection.** Let the user choose which numbered items to run.
 4. **Execute one by one with verification.** Run **one approved task at a time**, verify its result (exit code, free space delta, registry/service/process state), report the outcome briefly, then proceed to the next item.
 5. **Handle elevation on the user's terms.** Check if the shell is elevated (`IsAdmin`) and run user-scoped actions directly. For `HKLM`, `Service`, `cleanmgr`, `powercfg`, or driver installs, offer two routes and let the user pick:
@@ -41,16 +44,19 @@ Before Phase 1, detect and state in one line: OS edition and build (`Build >= 22
 
 ## Phase 1: Read-Only Discovery
 
-1. **Display the Fixed 5-Step Read-Only Analysis Plan (No Plan Designing Needed):** Open with the greeting (translated to the user's language), show this fixed 5-step plan, and immediately execute all three read-only audits without modifying anything:
+1. **Display the Fixed 5-Step Read-Only Analysis Plan (No Plan Designing Needed):** Open with the greeting (translated to the user's language), show this fixed 5-step plan, and immediately execute all read-only audits without modifying anything:
    - **Storage, Large Files & Caches:** Measure top-level drive usage (`robocopy /L /XJ`), `pagefile.sys` / `hiberfil.sys`, Recycle Bin, and cleanable dev/browser/system caches (`Temp`, `CrashDumps`, `.nuget`, `pip`, `npm`, `huggingface`, Chrome/Edge).
    - **Bloatware & Installed Apps:** Inventory optional/vendor Store apps (`Get-AppxPackage`) and safety-critical Known Folders (`Desktop`, `Documents`, `Pictures` OneDrive redirection check).
    - **Background Processes, CPU & RAM:** Snapshot live CPU load/clock, total process count, top RAM & CPU consumers, and targeted Microsoft/Chrome/vendor/gaming processes.
    - **All 5 Startup Layers & Services:** Audit `HKCU`/`HKLM`/`WOW6432Node` `Run` (with `StartupApproved` flags), Startup folders, Store startup tasks, non-Windows & telemetry Scheduled Tasks, and 3rd-party `Automatic` services (flagging orphaned binaries and MSIX-protected services).
    - **Performance Flags, GPU Routing, BIOS & Drivers:** Inspect `HAGS`, `GameMode`, `HVCI`, `DevMode`, SSD health/TRIM, active display-to-GPU routing, BIOS age, PnP device errors, and pending Windows Update drivers.
-2. **Execute the Mandatory Pre-Flight Baseline (Zero Changes):** Run **all three** read-only audits and present only the scannable analysis results—do not take any action until the user decides what to do:
+2. **Execute the Mandatory Pre-Flight Baseline (Zero Changes):** Run **all** read-only audits below and present only the scannable analysis results—do not take any action until the user decides what to do:
 
 - **System, Performance State, Processes, Startups & Known Folders:** [audit_system.ps1](./scripts/audit_system.ps1)
 - **Disk Space, Pagefile & Caches (Junction-Safe):** [audit_disk.ps1](./scripts/audit_disk.ps1)
+- **Developer, AI Agent & IDE, Office and Personal Space + Coverage:** [audit_gaps.ps1](./scripts/audit_gaps.ps1)
+- **Git Worktrees Left by People and AI Agents:** [audit_worktrees.ps1](./scripts/audit_worktrees.ps1)
+- **Installed Apps, Unused Apps & App Updates (winget):** [audit_apps.ps1](./scripts/audit_apps.ps1)
 - **Installed Drivers, BIOS Age, Device Errors & Windows Update Drivers:** [audit_drivers.ps1](./scripts/audit_drivers.ps1)
 
 Before recommending any action, verify the OS version (`Build >= 22000` = Windows 11, `< 22000` = Windows 10) and flag any safety risks (e.g., OneDrive Known Folder Move active, or Windows Update actively locking `SoftwareDistribution\Download`). Combine **targeted checks** for known bloat/updaters (Microsoft telemetry/Widgets/OneDrive/Edge/Maps/Geolocation/Office polling, Chrome/Google updaters, Intel/NVIDIA telemetry/updaters, gaming services) with **open-ended discovery** across all running processes, 5 startup layers, and installed apps so unknown bloat is never missed. Note that running Phase 1 elevated (`IsAdmin: True`) also reveals system-wide Scheduled Tasks (e.g. `\Intel\*`, `\GoogleSystem\*`) and multi-SID `$Recycle.Bin` usage hidden from non-admin scans.
@@ -59,7 +65,9 @@ Before recommending any action, verify the OS version (`Build >= 22000` = Window
 
 ## Phase 2 & 3: Action Modules (Execute One by One)
 
-Use the exact verified commands and OS-specific branches in [playbooks.md](./references/playbooks.md) for each approved item:
+Use the exact verified commands and OS-specific branches in [playbooks.md](./references/playbooks.md) for each approved item.
+
+**Removal route (in this order):** the owning tool's own command first (`sdkmanager`, `avdmanager`, `docker`, `wsl`, `ollama`, `nvm`, `pyenv`, `rustup`, `npm`/`pnpm`/`yarn`, `dotnet nuget locals`, `winget uninstall`, `git worktree remove`), then the owning app's own settings (the user operates it, e.g. Teams/Slack/WhatsApp cache, Outlook offline mail), else report-only. Cache folders listed in Module 1 may be cleared directly. **Never offered for removal:** AI agent conversation history, personal files (Documents, Pictures, Videos, Music, Downloads content — show counts and sizes only), browser profiles and logins, folders the scan could not read, and anything flagged `DIRTY`, `LOCKED` or currently running.
 
 1. **Disk & Cache Cleanup**
    - Clear User `Temp` (skip locked files), `CrashDumps`, `.nuget\packages`, Chrome/Edge `Cache` folders only (never cookies/logins), and Recycle Bin.
@@ -93,6 +101,15 @@ Use the exact verified commands and OS-specific branches in [playbooks.md](./ref
    - Compare `Win32_PnPSignedDriver` versions and `Microsoft.Update.Session` (`IsInstalled=0 and Type='Driver'`) against OEM/vendor releases.
    - Verify `Get-AuthenticodeSignature` (`Status -eq 'Valid'`) on any downloaded installer before running.
    - For Intel Graphics DCH packages (`gfx_win_101*.exe`), use `-s` only (extra flags like `--overwrite`/`--report` can fail with `ExitCode 1007` / `ERROR_BAD_COMMAND`). Delete temporary installers after verification.
+
+7. **App Inventory, Unused Apps & App Updates**
+   - From `audit_apps.ps1`: offer `UNUSED` apps one by one for uninstall via `winget uninstall --id <Id> -e` (find the Id with `winget list --name "<app>"`) or **Settings > Apps > Installed apps**. `NO_USAGE_DATA` means unknown, not unused: ask the user before suggesting removal.
+   - Offer updates one by one (`winget upgrade --id <Id> -e`), or all at once only on explicit request (`winget upgrade --all`). Store apps update from **Microsoft Store > Library**.
+   - Never uninstall Microsoft-published system components, drivers' companion apps the user relies on, or gaming components listed in Module 5.
+
+8. **Optional Project Dependency Scan (opt-in)**
+   - Offer it in one line; run nothing until the user says yes. Then run `audit_projects.ps1 -List` (no network), let the user pick projects by number, and run `audit_projects.ps1 <path> ...` (uses the package registries, read-only).
+   - Report per project: outdated counts (`MAJOR` / `MINOR` / `IN_RANGE`), the top rows, and the Gradle wrapper / NuGet / Python state. Updating is a separate, per-project decision; follow playbooks §10 and never edit a project without approval.
 
 ---
 

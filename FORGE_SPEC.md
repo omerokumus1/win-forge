@@ -1,4 +1,4 @@
-# FORGE_SPEC (`v1.0.0`)
+# FORGE_SPEC (`v1.1.0`)
 
 The shared contract for the **forge** family of agent skills: [win-forge](https://github.com/omerokumus1/win-forge) (Windows 10/11) and [mac-forge](https://github.com/omerokumus1/mac-forge) (macOS). Each skill lives in its own repository and keeps a copy of this file at its root. A skill declares which spec version it follows in its `SKILL.md` frontmatter (`metadata.forge_spec`).
 
@@ -97,6 +97,9 @@ Every forge skill MUST include these six rules, adapted to its platform's tools:
   4. All startup layers & services
   5. Performance/power flags, security state & drivers/updates
 - Combine **targeted checks** (known bloat, updaters, telemetry) with **open-ended discovery** (all running processes, all startup layers) so unknown bloat is still surfaced.
+- **Nothing silently skipped.** Beyond what the cleanup engine covers, audits SHOULD cover the space and apps of three user profiles, detected from what is installed: **personal** (downloads, media, device backups, photos, cloud sync), **office** (mail, chat and meeting apps) and **developer** (emulators, SDKs, toolchain versions, containers, git worktrees, **AI agent and IDE data**). A **coverage** list SHOULD name large folders no rule explains, so the user can say what they are.
+- **Apps and updates.** The app inventory SHOULD show each removable app's size, data size, last-used date when the OS records one, an unused flag, and available updates with the command or place to update.
+- Personal folders are reported as counts, types, ages and sizes, never file names.
 - Flag safety risks before recommending anything (e.g. OneDrive Known Folder Move active, Windows Update locking a folder, Mac Trash holding files the user may want).
 
 ### 4.2 Phase 3 — Execution
@@ -105,6 +108,8 @@ Every forge skill MUST include these six rules, adapted to its platform's tools:
 - Every destructive action MUST have a preview or dry run when the tool offers one, and the user MUST have seen it.
 - Record a revert command for every reversible change.
 - Never bypass OS security (UAC bypasses, disabling SIP, editing protected system volumes).
+- **Removal route order.** (1) the cleanup engine (Mole, or the skill's own verified playbook where there is none), (2) the owning tool's own command (`git worktree remove`, emulator/SDK managers, `docker`, package and version managers, `winget`/`brew`), (3) the owning app, which the user operates with the agent's guidance. An item with none of these is **report only**: never removed with a raw delete.
+- **Never offered for removal:** AI agent conversation history, credentials and settings, the user's own files (shown for review in the file manager only), worktrees or projects with uncommitted work, and anything the audit could not read.
 
 ### 4.3 Phase 4 — Re-Scan
 
@@ -125,6 +130,14 @@ Required rows: `Processes`, `RAM Used` (Windows) or `Memory Pressure` + `Swap Us
 
 End with the **iterative-process notice**: updates and new installs can revert settings or add background work, so re-run the skill periodically.
 
+### 4.4 Opt-in Modules
+
+Some checks read the user's own projects or depend on the network beyond OS and engine updates, e.g. a **project dependency scan** (which libraries in the user's code projects have newer versions). Such a module:
+
+1. MUST be offered as an option after Phase 2 and run only after the user agrees.
+2. MUST list what it would read first (e.g. the projects found) and let the user choose.
+3. MUST be read-only: it never installs, updates or edits project files. Applying an update is a separate, per-project decision the user makes, ideally on a new branch with tests run afterwards.
+
 ---
 
 ## 5. Report Format (Phase 2)
@@ -143,11 +156,12 @@ Status tags: `🟢 Healthy` · `🟡 Review` · `🔴 Action Needed`.
 
 ### 2. Storage & Caches
 
-A `Storage Snapshot` table (`Folder / Cache` | `Size` | `Notes`). Never an inline run-on line.
+A `Storage Snapshot` table (`Folder / Cache` | `Size` | `Notes`). Never an inline run-on line. Add a **Beyond <engine / built-in cleanup>** table (`Item` | `Size` | `How to Remove`) grouped by profile (Developer, AI Agents & IDE, Office, Personal) and the **coverage** rows from Section 4.1.
 
 ### 3. Startups, Services, Apps & <Drivers | Updates>
 
-- A brief drivers/updates status line.
+- A brief drivers/updates status line, including **app updates** (count and the largest few, with how to update).
+- An **Apps** summary: largest apps with data size and last used; unused apps called out as removal candidates.
 - A **Merged Numbered Action Table**:
 
 | # | Item | Size / RAM | What It Does | If Disabled / Removed | Tag |

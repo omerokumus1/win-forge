@@ -13,18 +13,17 @@ This document tracks the planned **v2+** expansion of `win-forge` across all **9
   - Critical Windows Event Log error digest (recent BSODs, app crashes, disk/driver warnings).
 
 ## 2. Disk Cleanup
+- **In v1.2.0:** `audit_gaps.ps1` reports developer (Android SDK/AVD/NDK, Gradle, Node/Python/Rust versions, Docker, WSL `ext4.vhdx`, NuGet), AI agent & IDE (Claude, Codex, Cursor, VS Code-family, JetBrains, Ollama, LM Studio, Hugging Face), office and personal space plus a coverage check; `audit_worktrees.ps1` audits git worktrees; removal goes through the owning tool or app.
 - **In v1:** Junction-safe `robocopy /L /XJ` folder sizing, User `Temp`, `CrashDumps`, `.nuget\packages`, Chrome/Edge `Cache`, Recycle Bin, Storage Sense enablement, `SoftwareDistribution\Download` active `UsoSvc` lock check, `Windows.old` via `cleanmgr /sagerun`, and folder-to-secondary-drive junction moves.
 - **Planned (v2+):**
   - Developer ecosystem caches: `npm`, `yarn`, `pnpm`, `pip`, `uv`, `Gradle`, `Maven`, Cargo, and JetBrains/VS Code extension caches.
   - Docker Desktop & WSL2 virtual disk (`ext4.vhdx` / `docker_data.vhdx`) pruning and `Optimize-VHD` / `diskpart` compaction.
   - Delivery Optimization (`DO`) cache and Windows Error Reporting (`WER`) queues.
   - Dry-run space-reclaim estimator before any deletion.
-  - Git worktree audit (ported from mac-forge v1.1.0): list linked worktrees left by people and AI agents (Claude Code, Codex, Cursor) with `MERGED` / `UPSTREAM_GONE` / `STALE` / `UNPUSHED` / `DIRTY` flags and size; remove approved clean ones with `git worktree remove` (never `--force`).
 
 ## 3. App Manager *(New in v2)*
-- **In v1:** Only ad-hoc removals and `winget` queries were used manually.
+- **In v1.2.0:** `audit_apps.ps1` inventories Uninstall-registry and Store apps with size, install date, UserAssist/Prefetch last-used, `UNUSED` flags and `winget upgrade` updates; uninstall via `winget uninstall` or Settings.
 - **Planned (v2+):**
-  - Unified inventory of Win32 (`winget list` / Uninstall registry) and Store (`Get-AppxPackage`) apps with install size and last-used hints.
   - Safe uninstall workflow with post-uninstall scrubbing of leftover folders, Scheduled Tasks, and orphaned Windows Services.
   - Guided app/game relocation to secondary drives (`D:`) via `robocopy` + directory junctions (`mklink /J`) with rollback support.
 

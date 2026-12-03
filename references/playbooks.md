@@ -190,3 +190,77 @@ Use these reference notes alongside open-ended discovery so every option present
   - `GameInputRedistService`: Keep if you use gamepads/controllers on Windows.
   - Anti-cheat services (`vgc` / Riot Vanguard, `EasyAntiCheat`, `BattlEye`): Never disable while playing games that require them.
   - GPU & peripheral agents (`NVDisplay.ContainerLocalSystem`, `logioptionsplus_agent`, Synapse, iCUE): Keep if you rely on driver overlays, custom mouse/keyboard mappings, or per-game DPI profiles (unless saved to onboard device memory).
+
+---
+
+## 9. Space Beyond the Basic Caches — Owning Tool or Owning App
+
+`audit_gaps.ps1` and `audit_worktrees.ps1` report space the Module 1 cache cleanup does not cover. Remove it with the tool that owns it, never with a blind `Remove-Item -Recurse`. Run one command at a time and re-measure after each.
+
+| Item | Command (owning tool) | Notes |
+| :--- | :--- | :--- |
+| Android system images not used by an AVD | `sdkmanager --uninstall "system-images;android-34;google_apis;x86_64"` | Keep images flagged `USED_BY_AVD`. |
+| Android Virtual Devices | `avdmanager delete avd -n <name>` | Or Android Studio > Device Manager. |
+| Old Android NDK versions | `sdkmanager --uninstall "ndk;<version>"` | Keep the version in the project's `ndkVersion`. |
+| Old Gradle distributions (`~\.gradle\wrapper\dists`) | Close Android Studio / Gradle daemons (`gradlew --stop`), then delete old version folders | Keep the newest and any version a project's wrapper pins. |
+| Docker images, build cache, volumes | `docker system df`, then `docker image prune -a`, `docker builder prune` | `docker volume prune` deletes data: ask separately. |
+| WSL distro disks (`ext4.vhdx`) | Inside the distro clean first, then `wsl --shutdown` and `Optimize-VHD -Path <vhdx> -Mode Full` (Hyper-V module, elevated) or `diskpart` `compact vdisk` | Never delete a `.vhdx`; `wsl --unregister <distro>` deletes the distro and is a separate, explicit decision. |
+| Ollama models | `ollama list`, then `ollama rm <model>` | |
+| LM Studio / Hugging Face models | LM Studio > My Models; `huggingface-cli delete-cache` | |
+| Node versions (nvm-windows) | `nvm list`, then `nvm uninstall <version>` | |
+| Python versions (pyenv-win) | `pyenv versions`, then `pyenv uninstall <version>` | |
+| Rust toolchains | `rustup toolchain list`, then `rustup toolchain uninstall <name>` | |
+| npm / pnpm / Yarn caches | `npm cache clean --force`, `pnpm store prune`, `yarn cache clean` | |
+| NuGet caches | `dotnet nuget locals all --clear` | |
+| Playwright browsers | `npx playwright uninstall --all` | Re-download on next test run. |
+| VS Code-family orphaned `workspaceStorage` | Report-only: the editor has no cleanup command | `ORPHANED(n)` = project folder no longer exists. |
+| Claude desktop `vm_bundles` | Claude app > quit, then the app re-creates what it needs | Report-only unless the user asks. |
+
+**Owning app (the user operates it):** Teams (Settings > clear cache / sign out), Slack (Help > Troubleshooting > Clear Cache), WhatsApp / Telegram (Storage usage), Zoom recordings, Outlook offline mail (`.ost`: reduce *Download email for the past* in Account Settings), OneDrive (Free up space / Files On-Demand), iTunes / Apple Devices backups (app > Manage backups).
+
+**Report-only / never offered:** AI agent conversation history (`.claude\projects`, `.codex\sessions`, …), personal files, browser profiles, folders the scan could not read, and anything `DIRTY`, `LOCKED` or running.
+
+### Git Worktrees
+
+```powershell
+git -C <main repo> worktree list
+git -C <main repo> worktree remove <worktree path>   # refuses if it has uncommitted changes; never add --force
+git -C <main repo> worktree prune                    # clears records whose folder is already gone
+git -C <main repo> branch -d <branch>                # optional, only for MERGED branches the user approves
+```
+
+Offer only worktrees flagged `MERGED`, `UPSTREAM_GONE` or `STALE` that are not `DIRTY` or `LOCKED`. `UNPUSHED(n)` means local commits exist only there: warn before removal.
+
+### Coverage
+
+The `COVERAGE` section lists large folders under `%APPDATA%`, `%LOCALAPPDATA%` and the user profile that no rule explains. Name the probable owner (installed app match), suggest that app's own cleanup, and never delete them directly.
+
+---
+
+## 10. App Updates & Project Dependency Updates
+
+### App updates and uninstall (winget)
+```powershell
+winget upgrade                                    # list available updates
+winget upgrade --id <Id> -e                       # update one app (preferred: one by one)
+winget upgrade --all --include-unknown            # only on explicit request
+winget list --name "<app>"                        # find the Id of an installed app
+winget uninstall --id <Id> -e                     # uninstall an approved UNUSED app
+```
+Store apps: Microsoft Store > Library > Get updates. Apps winget does not manage update from their own Help/About menu.
+
+### Project dependency updates (after the opt-in scan)
+Never update without the user's approval for that project. Suggest a clean branch first (`git switch -c chore/deps-update`), then:
+
+| Ecosystem | Safe (within range) | Major versions (one at a time, read the changelog) |
+| :--- | :--- | :--- |
+| npm / pnpm / yarn | `npm update` / `pnpm update` / `yarn upgrade` | `npm install <pkg>@latest` |
+| Gradle wrapper | `gradlew wrapper --gradle-version <v>` | Check the AGP / Kotlin compatibility table first |
+| Python (venv) | `pip install -U <pkg>` inside the venv, then refresh `requirements.txt` | |
+| .NET / NuGet | `dotnet add package <pkg>` (latest) | Check target framework support |
+| Go | `go get -u ./... && go mod tidy` | |
+| Rust | `cargo update` | Edit `Cargo.toml` for majors |
+| Dart / Flutter | `flutter pub upgrade` | `flutter pub upgrade --major-versions` |
+| Ruby | `bundle update <gem>` | |
+
+After updating: build and run the project's tests, and leave committing to the user.

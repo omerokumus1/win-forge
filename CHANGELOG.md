@@ -2,6 +2,19 @@
 
 All notable changes to `win-forge` are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/) as defined in [FORGE_SPEC.md](./FORGE_SPEC.md) Section 8.
 
+## [1.2.0] - 2026-12-03
+
+### Added
+- `audit_gaps.ps1`: developer, AI agent & IDE, office and personal space beyond the basic caches, with a coverage check for large unexplained folders. Personal folders show counts and sizes only.
+- `audit_worktrees.ps1`: git worktrees left by people and AI agents with `MERGED` / `UPSTREAM_GONE` / `STALE` / `UNPUSHED` / `DIRTY` / `LOCKED` flags.
+- `audit_apps.ps1`: installed app inventory with size, last-used hints (UserAssist, Prefetch when elevated), `UNUSED` flags and available updates from `winget`.
+- `audit_projects.ps1`: opt-in, read-only project dependency update scan (npm/pnpm/yarn, Gradle wrapper, Python venv, .NET/NuGet, Go, Rust, Dart/Flutter, Ruby).
+- SKILL modules 7 (App Inventory & Updates) and 8 (Optional Project Dependency Scan); playbooks §9 (owning-tool removal, worktrees, coverage) and §10 (app and project dependency updates).
+
+### Changed
+- `FORGE_SPEC.md` 1.1.0: nothing silently skipped, removal route order, never-offered items, opt-in modules, app updates in the report.
+- Report section 2 adds a Beyond the Basic Caches table and a Coverage line; section 3 adds an Apps summary and App Updates table.
+
 ## [1.1.0] - 2026-12-03
 
 ### Added
