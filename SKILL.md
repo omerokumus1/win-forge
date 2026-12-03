@@ -10,7 +10,7 @@ description: >-
   developer cache and build-output cleanup, stopping background dev servers,
   and an opt-in project dependency update scan.
 metadata:
-  version: 1.4.0
+  version: 1.4.1
   forge_spec: 1.4.0
 ---
 
@@ -140,6 +140,10 @@ Use the exact verified commands and OS-specific branches in [playbooks.md](./ref
 2. **Iterative-Process Notice:** Always conclude with a brief reminder that Windows optimization is **an iterative process**—Windows Updates, Store updates, and newly installed apps can re-enable features (e.g., `HVCI`), revert services, or add new background updaters—so the user should actively track changes and re-run `win-forge` periodically.
 
 ---
+
+## Related
+
+For macOS cleanup: [mac-forge](https://github.com/omerokumus1/mac-forge). Both follow [FORGE_SPEC.md](./FORGE_SPEC.md).
 
 ## Contributing
 

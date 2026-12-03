@@ -1,6 +1,6 @@
 # Future Development Roadmap (`win-forge`)
 
-This document tracks the planned **v2+** expansion (current release: **v1.3.0**, following [FORGE_SPEC.md](./FORGE_SPEC.md)) of `win-forge` across all **9 core modules**. Features marked **v1** are already implemented and verified; items under **Planned (v2+)** build on the same interactive **Scan → User Selection → One-by-One Execution & Verification** architecture for both **Windows 10** and **Windows 11**.
+This document tracks the planned **v2+** expansion (current release: **v1.4.0**, following [FORGE_SPEC.md](./FORGE_SPEC.md)) of `win-forge` across all **9 core modules**. Features marked **v1** are already implemented and verified; items under **Planned (v2+)** build on the same interactive **Scan → User Selection → One-by-One Execution & Verification** architecture for both **Windows 10** and **Windows 11**.
 
 ---
 
@@ -15,6 +15,7 @@ This document tracks the planned **v2+** expansion (current release: **v1.3.0**,
 ## 2. Disk Cleanup
 - **In v1.2.0:** `audit_gaps.ps1` reports developer (Android SDK/AVD/NDK, Gradle, Node/Python/Rust versions, Docker, WSL `ext4.vhdx`, NuGet), AI agent & IDE (Claude, Codex, Cursor, VS Code-family, JetBrains, Ollama, LM Studio, Hugging Face), office and personal space plus a coverage check; `audit_worktrees.ps1` audits git worktrees; removal goes through the owning tool or app.
 - **In v1.3.0:** `dev_caches.ps1` lists and (with `-Clean`) removes Gradle, Kotlin daemon, Android build, Visual Studio `ComponentModelCache` and NuGet HTTP caches plus git-ignored build folders in git projects.
+- **In v1.4.0:** `audit_caches.ps1` lists `%LOCALAPPDATA%` cache folders of 50 MB or more that no other step cleans (app `Cache` / `Code Cache` / `GPUCache` folders, shader caches, updater downloads) with the cost of rebuilding each, and (with `-Clean -Name`) removes the ones the user picks.
 - **In v1:** Junction-safe `robocopy /L /XJ` folder sizing, User `Temp`, `CrashDumps`, `.nuget\packages`, Chrome/Edge `Cache`, Recycle Bin, Storage Sense enablement, `SoftwareDistribution\Download` active `UsoSvc` lock check, `Windows.old` via `cleanmgr /sagerun`, and folder-to-secondary-drive junction moves.
 - **Planned (v2+):**
   - Developer ecosystem caches: `npm`, `yarn`, `pnpm`, `pip`, `uv`, `Gradle`, `Maven`, Cargo, and JetBrains/VS Code extension caches.

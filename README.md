@@ -2,7 +2,7 @@
 
 > *"Hello, friend! I built this skill to help you clean up your PC and get the most out of your hardware—safely and on your own terms."*
 
-An interactive, verification-first **Windows 10 & Windows 11** system audit, cleanup, de-bloating, optimization, and driver management skill for Antigravity (`v1`).
+An interactive, verification-first **Windows 10 & Windows 11** system audit, cleanup, de-bloating, optimization, and driver management skill for Antigravity (`v1`). For macOS cleanup, see [mac-forge](https://github.com/omerokumus1/mac-forge).
 
 > **Philosophy:** Never run blind "all-in-one" scripts that silently break your desktop, updates, or apps. `win-forge` scans read-only first, shows exact live numbers, lets you choose what to change, and executes **one step at a time** with post-action verification.
 >

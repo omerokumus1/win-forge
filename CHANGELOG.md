@@ -2,6 +2,17 @@
 
 All notable changes to `win-forge` are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/) as defined in [FORGE_SPEC.md](./FORGE_SPEC.md) Section 8.
 
+## [1.4.1] - 2026-12-03
+
+Follows FORGE_SPEC v1.4.0.
+
+### Changed
+- README: link to [mac-forge](https://github.com/omerokumus1/mac-forge) for macOS cleanup near the top.
+- `SKILL.md`: Related line linking mac-forge for macOS cleanup.
+
+### Fixed
+- `future_development.md`: current release is v1.4.0, and `audit_caches.ps1` (1.4.0) is listed under Disk Cleanup.
+
 ## [1.4.0] - 2026-12-03
 
 Follows FORGE_SPEC v1.4.0.
