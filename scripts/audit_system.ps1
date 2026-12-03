@@ -108,8 +108,19 @@ Show-RunKey "HKLM Run" "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Run" $hk
 Show-RunKey "HKLM WOW6432Node Run" "HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Run" $wowApproved
 
 Write-Output "=== STARTUP LAYER 2: STARTUP FOLDERS ==="
-Get-ChildItem "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Startup" | Select-Object Name
-Get-ChildItem "C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Startup" | Select-Object Name
+# Settings > Apps > Startup and the Task Manager Startup tab store their on/off
+# switch for these items in StartupApproved\StartupFolder.
+$hkcuFolderApproved = Get-StartupApprovedMap "HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\StartupFolder"
+$hklmFolderApproved = Get-StartupApprovedMap "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\StartupFolder"
+function Show-StartupFolder($label, $dir, $approvedMap) {
+    Write-Output "-- $label --"
+    Get-ChildItem -LiteralPath $dir -Force | Where-Object { $_.Name -ne 'desktop.ini' } | ForEach-Object {
+        $st = if ($approvedMap.ContainsKey($_.Name)) { $approvedMap[$_.Name] } else { "Enabled" }
+        Write-Output "$($_.Name) [$st]"
+    }
+}
+Show-StartupFolder "User Startup folder" "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Startup" $hkcuFolderApproved
+Show-StartupFolder "All Users Startup folder" "$env:ProgramData\Microsoft\Windows\Start Menu\Programs\Startup" $hklmFolderApproved
 
 Write-Output "=== STARTUP LAYER 3: STORE APPS (State=2 Enabled) ==="
 Get-ChildItem "HKCU:\Software\Classes\Local Settings\Software\Microsoft\Windows\CurrentVersion\AppModel\SystemAppData" | ForEach-Object {
@@ -121,6 +132,9 @@ Get-ChildItem "HKCU:\Software\Classes\Local Settings\Software\Microsoft\Windows\
 }
 
 Write-Output "`n=== STARTUP LAYER 4: NON-WINDOWS & TELEMETRY SCHEDULED TASKS (Enabled/Running) ==="
+if (-not $isAdmin) {
+    Write-Output "ELEVATION_NEEDED: Scheduled Tasks (system-wide) | tasks in protected folders (e.g. \Intel\, \GoogleSystem\) are hidden without admin; the list below is incomplete until re-run elevated"
+}
 Get-ScheduledTask | Where-Object {
     $_.State -ne 'Disabled' -and (
         $_.TaskPath -notlike "\Microsoft\Windows\*" -or

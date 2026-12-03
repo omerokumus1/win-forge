@@ -155,7 +155,8 @@ $rows | Sort-Object Bytes -Descending | ForEach-Object { $_.Line }
 Write-Output ""
 Write-Output "total: $($rows.Count) apps"
 Write-Output ("not used for {0}+ days: {1} apps, {2}" -f $UnusedDays, $unused, (Format-Size $unusedBytes))
-Write-Output ("last-used source: UserAssist (current user){0}; NO_USAGE_DATA is unknown, not unused" -f $(if ($isAdmin) { ' + Prefetch' } else { '; run elevated to add Prefetch' }))
+Write-Output ("last-used source: UserAssist (current user){0}; NO_USAGE_DATA is unknown, not unused" -f $(if ($isAdmin) { ' + Prefetch' } else { '' }))
+if (-not $isAdmin) { Write-Output "ELEVATION_NEEDED: Prefetch last-used dates | C:\Windows\Prefetch needs admin; without it more apps show NO_USAGE_DATA" }
 
 Write-Output ""
 Write-Output "=== STORE APPS (current user, non-framework) ==="

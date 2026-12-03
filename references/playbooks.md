@@ -10,6 +10,18 @@ Start-Process powershell -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File
 
 > **Fallback for non-elevatable / restricted shells:** If `Start-Process -Verb RunAs` throws `The request is not supported` (`InvalidOperationException`) or UAC cannot be spawned from the host runner, do **not** attempt any UAC bypass. Guard the generated `.ps1` script with an `IsAdmin` check at the top, save it, and give the user the exact command to paste into **Terminal (Admin)** (`Win + X → Terminal (Admin)`).
 
+### Elevated re-run of a read-only audit (`ELEVATION_NEEDED`)
+An audit run without admin prints `ELEVATION_NEEDED: <layer>` for each layer it could not read: system-wide Scheduled Tasks (`audit_system.ps1`), other users' Recycle Bins and protected folder sizes (`audit_disk.ps1`), Prefetch last-used dates (`audit_apps.ps1`). Never skip these silently:
+1. Tell the user in one line: Windows will show a UAC prompt to let PowerShell run as administrator; the script only reads.
+2. User route: they open **Terminal (Admin)** (`Win + X`) and run `powershell -NoProfile -ExecutionPolicy Bypass -File "<path>\scripts\audit_system.ps1"`, then paste or save the output.
+3. Agent route (with consent):
+   ```powershell
+   $log = Join-Path $env:TEMP 'win-forge-audit-elevated.txt'
+   Start-Process powershell -ArgumentList "-NoProfile -ExecutionPolicy Bypass -Command `"Start-Transcript -Path '$log' -Force; & '<path>\scripts\audit_system.ps1'; Stop-Transcript`"" -Verb RunAs -Wait
+   Get-Content $log
+   ```
+4. If the user declines, list each `ELEVATION_NEEDED` layer as **incomplete** in the report.
+
 ---
 
 ## 2. Disk & Cache Cleanup
@@ -106,6 +118,7 @@ cmd /c rmdir "C:\ShadowTemp_OneDrive"
 
 ## 4. Startup, Process & Service Optimization
 
+- **Startup Apps (Settings > Apps > Startup, Task Manager > Startup apps):** these switches are stored in `HKCU`/`HKLM` `...\Explorer\StartupApproved\Run`, `Run32` and `StartupFolder` (first byte even = enabled, odd = disabled). `audit_system.ps1` shows them as `[Enabled]` / `[Disabled in TaskMgr]` on layer 1 and 2 rows. Turning an item off there is reversible and leaves the app installed: prefer it, or open `ms-settings:startupapps` for the user.
 - **Store App Startups (`State = 1` disables, `2` enables):**
   `HKCU:\Software\Classes\Local Settings\Software\Microsoft\Windows\CurrentVersion\AppModel\SystemAppData\<PackageFamily>\<TaskId>`
 - **PowerToys Auto-Run (Both `settings.json` AND Scheduled Task):**

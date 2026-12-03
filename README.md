@@ -31,7 +31,7 @@ An interactive, verification-first **Windows 10 & Windows 11** system audit, cle
 - Combines **targeted checks** (Microsoft telemetry/Widgets/OneDrive/Edge/Maps/Geolocation/Office polling, Chrome/Google updaters, vendor telemetry, gaming services) with **open-ended discovery** (`Win32_Process` RAM + CPU% grouping) so both known and unfamiliar background apps are surfaced.
 - Audits **all 5 Windows startup layers**—not just `Run` keys:
   1. `HKCU`, `HKLM`, and `WOW6432Node` Registry `Run` (with `StartupApproved` status)
-  2. User & System `Startup` folders
+  2. User & System `Startup` folders (with the `StartupApproved` state from Settings > Apps > Startup / Task Manager)
   3. Store / UWP `AppModel\SystemAppData` startup tasks
   4. Non-Windows & Windows Telemetry Scheduled Tasks (catching hidden launchers like `\PowerToys\Autorun for <user>`)
   5. Third-party `Automatic` Windows Services (flagging orphaned missing binaries and MSIX-protected Store services)
@@ -120,7 +120,7 @@ To actively track and maintain your PC over time:
 2. **Re-run periodically** (e.g., monthly, after major Windows feature updates, or after installing new IDEs, SDKs, or games):
    - *"Re-run win-forge to check if anything reverted or crept back into startup."*
    - *"Run win-forge disk and performance audit to see what's grown since last time."*
-3. **Compare against your previous baseline:** Check free disk space, `pagefile.sys` growth, active `Auto` services, and `HVCI`/`HAGS`/power-plan flags—and note that running your terminal/agent elevated (`IsAdmin: True`) exposes system-wide tasks and multi-user `$Recycle.Bin` usage.
+3. **Compare against your previous baseline:** Check free disk space, `pagefile.sys` growth, active `Auto` services, and `HVCI`/`HAGS`/power-plan flags—and note that running your terminal/agent elevated (`IsAdmin: True`) exposes system-wide tasks and multi-user `$Recycle.Bin` usage. When an audit runs without admin it prints `ELEVATION_NEEDED: <layer>` instead of silently leaving that layer out; the agent then offers an elevated re-run (one UAC prompt, read-only).
 
 ### Running Audit Scripts Standalone (Read-Only)
 ```powershell

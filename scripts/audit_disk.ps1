@@ -66,3 +66,8 @@ if ($pf -and $pf.AllocatedBaseSize -ge 8192) {
 $rbItems = @((New-Object -ComObject Shell.Application).NameSpace(0x0a).Items())
 $rb = $rbItems | Measure-Object -Property Size -Sum
 Write-Output "Recycle Bin: $([math]::Round($rb.Sum / 1MB, 1)) MB ($($rbItems.Count) items)"
+$isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+if (-not $isAdmin) {
+    Write-Output "ELEVATION_NEEDED: Recycle Bin (other users) | only this user's bin is counted; other accounts' `$Recycle.Bin\<SID> folders need admin"
+    Write-Output "ELEVATION_NEEDED: Protected folders | top-level sizes above skip folders this account cannot read (other user profiles, System Volume Information); re-run elevated for full sizes"
+}
