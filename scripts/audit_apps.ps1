@@ -10,9 +10,15 @@
 # reads the current user's UserAssist records (Start menu / Explorer launches)
 # and, when elevated, Prefetch files. NO_USAGE_DATA means neither has a record.
 #
-# Usage: .\audit_apps.ps1 [-UnusedDays 90] [-NoWinget]
+# Built-in & shell tools: Windows build, pending Windows updates (non-driver),
+# cmd, Windows PowerShell, PowerShell 7, Windows Terminal, winget, WSL and
+# Git are listed with installed vs latest version and how each one updates.
+#
+# Usage: .\audit_apps.ps1 [-UnusedDays 90] [-NoWinget] [-Offline]
+#   -Offline   no network: skips winget, Windows Update search and release checks
 # ==============================================================================
-param([int]$UnusedDays = 90, [switch]$NoWinget)
+param([int]$UnusedDays = 90, [switch]$NoWinget, [switch]$Offline)
+if ($Offline) { $NoWinget = $true }
 $ErrorActionPreference = 'SilentlyContinue'
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
 
@@ -156,6 +162,81 @@ Write-Output "=== STORE APPS (current user, non-framework) ==="
 Get-AppxPackage | Where-Object { -not $_.IsFramework -and $_.SignatureKind -eq 'Store' -and $_.Name -notmatch '^Microsoft\.(VCLibs|NET|UI\.Xaml|WindowsAppRuntime)' } |
     Sort-Object Name | ForEach-Object { "  {0} | {1} | remove: Settings > Apps > Installed apps (or 'Get-AppxPackage {0} | Remove-AppxPackage')" -f $_.Name, $_.Version }
 
+
+Write-Output ""
+Write-Output "=== BUILT-IN & SHELL TOOLS ==="
+Write-Output "  format: tool | installed | latest | how to update | flags"
+function Get-VerText($s) { $m = [regex]::Match([string]$s, '\d+(\.\d+){1,3}'); if ($m.Success) { return $m.Value } return $null }
+function Test-Newer($cur, $new) {
+    try { return ([version](Get-VerText $new)) -gt ([version](Get-VerText $cur)) } catch { return $false }
+}
+function Get-LatestRelease($repo) {
+    if ($Offline) { return $null }
+    try { return (Invoke-RestMethod -Uri "https://api.github.com/repos/$repo/releases/latest" -TimeoutSec 8 -UseBasicParsing -Headers @{ 'User-Agent' = 'win-forge' }).tag_name } catch { return $null }
+}
+function Tool-Row($name, $cur, $latest, $how, $builtIn) {
+    $f = @()
+    if ($builtIn) { $f += 'BUILT_IN' }
+    if (-not $cur) { $cur = 'not installed' }
+    elseif ($latest -and (Test-Newer $cur $latest)) { $f += 'UPDATE' }
+    elseif ($latest) { $f += 'UP_TO_DATE' }
+    if ($latest) { $show = Get-VerText $latest; if (-not $show) { $show = $latest } }
+    elseif ($builtIn) { $show = 'with Windows' } else { $show = 'n/a' }
+    $fs = $f -join ' '; if (-not $fs) { $fs = '-' }
+    Write-Output ("  {0} | {1} | {2} | {3} | {4}" -f $name, $cur, $show, $how, $fs)
+}
+
+# Windows itself (cmd, Windows PowerShell 5.1, OpenSSH, Notepad... update only through Windows Update)
+$cv = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion'
+$osName = (Get-CimInstance Win32_OperatingSystem).Caption
+$build = "{0}.{1}" -f $cv.CurrentBuild, $cv.UBR
+Write-Output ("  {0} {1} | build {2} | see pending updates below | Settings > Windows Update | BUILT_IN" -f $osName, $cv.DisplayVersion, $build)
+Tool-Row 'Command Prompt (cmd)' $build $null 'updates with Windows (Windows Update)' $true
+$wps = (Get-Item "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe").VersionInfo.ProductVersion
+Write-Output ("  Windows PowerShell | {0} | final (5.1 gets fixes via Windows Update only) | for new features install PowerShell 7 | BUILT_IN" -f $wps)
+
+$pwsh = Get-Command pwsh -ErrorAction SilentlyContinue | Select-Object -First 1
+$pwshVer = if ($pwsh) { (Get-Item $pwsh.Source).VersionInfo.ProductVersion } else { $null }
+Tool-Row 'PowerShell 7 (pwsh)' $pwshVer (Get-LatestRelease 'PowerShell/PowerShell') 'winget upgrade --id Microsoft.PowerShell -e (or winget install for first install)' $false
+
+$wt = Get-AppxPackage Microsoft.WindowsTerminal | Select-Object -First 1
+$wtVer = if ($wt) { [string]$wt.Version } else { $null }
+$wtHow = if ([int]$cv.CurrentBuild -ge 22000) { 'Microsoft Store > Library > Get updates (built into Windows 11)' } else { 'Microsoft Store > Library, or winget install --id Microsoft.WindowsTerminal -e' }
+Tool-Row 'Windows Terminal' $wtVer (Get-LatestRelease 'microsoft/terminal') $wtHow ([int]$cv.CurrentBuild -ge 22000)
+
+$ai = Get-AppxPackage Microsoft.DesktopAppInstaller | Select-Object -First 1
+$wgVer = if (Get-Command winget -ErrorAction SilentlyContinue) { (winget --version 2>$null) } else { $null }
+Tool-Row 'winget (App Installer)' $wgVer (Get-LatestRelease 'microsoft/winget-cli') 'Microsoft Store > Library > App Installer > Update' ([bool]$ai)
+
+if (Get-Command wsl -ErrorAction SilentlyContinue) {
+    $wslOut = ((wsl.exe --version 2>$null) -join "`n") -replace "`0", ''
+    $wslVer = Get-VerText (($wslOut -split "`n") | Select-Object -First 1)
+    if ($wslVer) { Tool-Row 'WSL' $wslVer (Get-LatestRelease 'microsoft/WSL') 'wsl --update' $false }
+    else { Write-Output "  WSL | inbox (old) version | n/a | wsl --update moves it to the Store version | BUILT_IN" }
+}
+
+$gitCmd = Get-Command git -ErrorAction SilentlyContinue
+if ($gitCmd) {
+    $gitVer = ((git --version 2>$null) -replace '^git version ', '')
+    Tool-Row 'Git for Windows' $gitVer (Get-LatestRelease 'git-for-windows/git') 'git update-git-for-windows, or winget upgrade --id Git.Git -e' $false
+}
+
+Write-Output ""
+Write-Output "=== PENDING WINDOWS UPDATES (non-driver; drivers are in audit_drivers.ps1) ==="
+if ($Offline) { Write-Output "  skipped (-Offline)" }
+else {
+    try {
+        $searcher = (New-Object -ComObject Microsoft.Update.Session).CreateUpdateSearcher()
+        $res = $searcher.Search("IsInstalled=0 and Type='Software' and IsHidden=0")
+        Write-Output "  pending: $($res.Updates.Count)"
+        foreach ($u in $res.Updates) {
+            $kind = if ($u.MsrcSeverity) { "security: $($u.MsrcSeverity)" } elseif ($u.AutoSelectOnWebSites) { 'important' } else { 'optional' }
+            Write-Output ("  {0} | {1}" -f $u.Title, $kind)
+        }
+        if ($res.Updates.Count -gt 0) { Write-Output "  install: Settings > Windows Update > Download & install (may need a restart)" }
+    } catch { Write-Output "  Windows Update search failed: $($_.Exception.Message)" }
+}
+
 Write-Output ""
 Write-Output "=== APP UPDATES ==="
 Write-Output "  format: app | installed | available | how to update"
@@ -164,4 +245,4 @@ elseif (-not (Get-Command winget -ErrorAction SilentlyContinue)) { Write-Output 
 elseif ($updates.Count -eq 0) { Write-Output "  none found by winget" }
 else { foreach ($k in ($updates.Keys | Sort-Object)) { $u = $updates[$k]; Write-Output ("  {0} | {1} | {2} | winget upgrade --id {3} -e" -f $k, $u.Cur, $u.New, $u.Id) } }
 Write-Output "  Microsoft Store apps: Microsoft Store > Library > Get updates"
-Write-Output "  Windows and driver updates: see audit_drivers.ps1 / Settings > Windows Update"
+Write-Output "  Windows updates: PENDING WINDOWS UPDATES above; drivers: audit_drivers.ps1"

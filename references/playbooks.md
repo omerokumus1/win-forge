@@ -249,6 +249,18 @@ winget uninstall --id <Id> -e                     # uninstall an approved UNUSED
 ```
 Store apps: Microsoft Store > Library > Get updates. Apps winget does not manage update from their own Help/About menu.
 
+### Built-in & shell tools
+| Tool | How it updates |
+| :--- | :--- |
+| Windows, cmd, Windows PowerShell 5.1, OpenSSH client | Settings > Windows Update (5.1 is final; new features only in PowerShell 7) |
+| PowerShell 7 | `winget upgrade --id Microsoft.PowerShell -e` |
+| Windows Terminal | Microsoft Store > Library (or `winget upgrade --id Microsoft.WindowsTerminal -e`) |
+| winget (App Installer) | Microsoft Store > Library > App Installer |
+| WSL | `wsl --update` |
+| Git for Windows | `git update-git-for-windows` or `winget upgrade --id Git.Git -e` |
+
+"Latest" comes from each project's GitHub release; the Store can roll a new Terminal or App Installer out a few days later.
+
 ### Project dependency updates (after the opt-in scan)
 Never update without the user's approval for that project. Suggest a clean branch first (`git switch -c chore/deps-update`), then:
 

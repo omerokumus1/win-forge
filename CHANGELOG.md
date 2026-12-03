@@ -8,6 +8,7 @@ All notable changes to `win-forge` are documented here. The format follows [Keep
 - `audit_gaps.ps1`: developer, AI agent & IDE, office and personal space beyond the basic caches, with a coverage check for large unexplained folders. Personal folders show counts and sizes only.
 - `audit_worktrees.ps1`: git worktrees left by people and AI agents with `MERGED` / `UPSTREAM_GONE` / `STALE` / `UNPUSHED` / `DIRTY` / `LOCKED` flags.
 - `audit_apps.ps1`: installed app inventory with size, last-used hints (UserAssist, Prefetch when elevated), `UNUSED` flags and available updates from `winget`.
+- `audit_apps.ps1` Built-in & Shell Tools section (Windows build, cmd, Windows PowerShell, PowerShell 7, Windows Terminal, winget, WSL, Git: installed vs latest) and pending non-driver Windows updates; `-Offline` skips all network checks.
 - `audit_projects.ps1`: opt-in, read-only project dependency update scan (npm/pnpm/yarn, Gradle wrapper, Python venv, .NET/NuGet, Go, Rust, Dart/Flutter, Ruby).
 - SKILL modules 7 (App Inventory & Updates) and 8 (Optional Project Dependency Scan); playbooks §9 (owning-tool removal, worktrees, coverage) and §10 (app and project dependency updates).
 
