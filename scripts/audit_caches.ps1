@@ -24,7 +24,8 @@
 #   - folders owned by other scripts: Chrome/Edge 'User Data\Default\Cache',
 #     pip, npm-cache, lm-studio-updater (audit_disk.ps1 / Module 1);
 #     NuGet, JetBrains, Google\AndroidStudio* (dev_caches.ps1); Yarn, pnpm,
-#     Docker, Android, ms-playwright (audit_gaps.ps1, owning tool)
+#     Docker, Android, ms-playwright (audit_gaps.ps1, owning tool); pypoetry
+#     (its Cache folder also holds Poetry's virtualenvs)
 #   - anything matching the user's keep list, one name or path (wildcards
 #     allowed) per line in %LOCALAPPDATA%\win-forge\cache_whitelist.txt:
 #     KEPT(user whitelist). The script never writes that file.
@@ -87,6 +88,7 @@ $KnownRel = @('Spotify\Storage')
 $SkipTop = @('Microsoft', 'Packages', 'Programs', 'Temp', 'CrashDumps', 'D3DSCache', 'win-forge',
     'pip', 'npm-cache', 'lm-studio-updater',
     'NuGet', 'JetBrains',
+    'pypoetry',
     'Yarn', 'pnpm', 'Docker', 'Android', 'ms-playwright')
 # Single folders owned by audit_disk.ps1 / Module 1.
 $SkipRel = @('Google\Chrome\User Data\Default\Cache', 'Microsoft\Edge\User Data\Default\Cache')
@@ -137,9 +139,13 @@ function Get-Key($s) { return ($s -replace '[^A-Za-z0-9]', '').ToLowerInvariant(
 $procs = @(Get-Process | Where-Object { $_.Id -ne $PID })
 $procKeys = @($procs | ForEach-Object { Get-Key $_.Name } | Where-Object { $_.Length -ge 3 } | Select-Object -Unique)
 $procPaths = @($procs | ForEach-Object { $_.Path } | Where-Object { $_ })
+# Folders whose process name differs from the folder name.
+$Alias = @{ 'edge' = @('msedge', 'msedgewebview2') }
 function Test-Running($rel) {
     $segs = @($rel -split '\\')
     $top = Join-Path $LA $segs[0]
+    # Microsoft\Edge: compare with Edge's own folder, not all of Microsoft.
+    if ($segs[0] -eq 'Microsoft' -and $segs.Count -gt 1) { $top = Join-Path $top $segs[1] }
     foreach ($pp in $procPaths) { if ($pp.StartsWith($top + '\', $IC)) { return $true } }
     # Compare process names with the owner part of the path (first two parts, not the cache folder itself).
     $n = [math]::Min(2, $segs.Count - 1)
@@ -147,6 +153,7 @@ function Test-Running($rel) {
     for ($i = 0; $i -lt $n; $i++) {
         $k = Get-Key ($segs[$i] -replace '-updater$', '')
         if ($k.Length -lt 3) { continue }
+        if ($Alias.ContainsKey($k)) { foreach ($a in $Alias[$k]) { if ($procKeys -contains $a) { return $true } } }
         foreach ($pk in $procKeys) {
             if ($k -eq $pk) { return $true }
             if ($pk.Length -ge 4 -and $k.StartsWith($pk)) { return $true }
@@ -162,7 +169,7 @@ function Get-Cost($rel) {
     if ($rel -match '(?i)^(NVIDIA|AMD|Intel)\\' -or $rel -match '(?i)(Shader|DXCache|GLCache|Dawn)') { return 'shaders recompile; first launch of games/apps is slower' }
     if ($rel -match '(?i)^(Mozilla|BraveSoftware|Vivaldi|Opera|Chromium|Google\\Chrome|Microsoft\\Edge)\\') { return 'pages and images re-download as you browse' }
     if ($rel -match '(?i)^Steam\\') { return 'Steam store pages re-download' }
-    if ($rel -match '(?i)^(uv|pypoetry)\\') { return 'Python packages re-download' }
+    if ($rel -match '(?i)^uv\\') { return "Python packages re-download ('uv cache clean' is the owning command)" }
     if ($rel -match '(?i)^Cypress\\') { return "Cypress binary re-downloads ('npx cypress install')" }
     if ($rel -match '(?i)^(electron|electron-builder|node-gyp)\\') { return 'Electron/Node build binaries re-download on next build' }
     if ($rel -match '(?i)^Unity\\') { return 'Unity re-imports assets' }
@@ -186,7 +193,7 @@ foreach ($r in ($Found | Sort-Object -Unique)) {
 }
 if ($Removable.Count -eq 0) { Write-Output ("  no removable leftovers of {0} MB or more" -f $MinMB) }
 Write-Output ("  total removable: {0} folders, {1}" -f $Removable.Count, (Format-Size $total))
-Write-Output "  not scanned: Microsoft\* (except Edge), Packages, Programs, Temp, CrashDumps, D3DSCache; folders owned by audit_disk.ps1, audit_gaps.ps1, dev_caches.ps1"
+Write-Output "  not scanned: Microsoft\* (except Edge), Packages, Programs, Temp, CrashDumps, D3DSCache, pypoetry (holds virtualenvs); folders owned by audit_disk.ps1, audit_gaps.ps1, dev_caches.ps1"
 
 if (-not $Clean) { exit 0 }
 
