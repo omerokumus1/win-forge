@@ -136,13 +136,16 @@ foreach ($k in ($ports.Keys | Sort-Object)) {
     if ($kind -eq 'DEV') {
         $pp = Get-ParentProc $p
         if ($svcByPid.ContainsKey([int]$k)) { $svc = ($svcByPid[[int]$k] -split ',')[0] }
-        # Shared Windows hosts (svchost: Task Scheduler, ...) never count as the owning service.
-        elseif ($pp -and $svcByPid.ContainsKey([int]$pp.ProcessId) -and [string]$pp.ExecutablePath -notmatch '^[A-Za-z]:\\Windows\\') { $svc = ($svcByPid[[int]$pp.ProcessId] -split ',')[0] }
+        # Shared Windows hosts (svchost: Task Scheduler, ...) never count as the owning
+        # service; ExecutablePath is empty for SYSTEM processes without elevation, so
+        # check the name and that the parent hosts exactly one service.
+        elseif ($pp -and $pp.Name -ne 'svchost.exe' -and $svcByPid.ContainsKey([int]$pp.ProcessId) -and
+            ([string]$svcByPid[[int]$pp.ProcessId]) -notmatch ',') { $svc = ($svcByPid[[int]$pp.ProcessId] -split ',')[0] }
+        # An agent, or an app (IDE, desktop app) that started a runtime directly, owns it.
+        # Shells, dev runtimes and package runners (nodemon, uvicorn --reload) do not count.
         if ($pp -and -not $svc) {
             $pn = BaseName $pp
             if ($pn -match $AgentRe -or [string]$pp.CommandLine -match $AgentCmdRe) { $kind = 'TOOL' }
-            # An app (IDE, desktop app) that started a runtime directly owns it. Shells,
-            # dev runtimes and package runners (nodemon, uvicorn --reload) do not count.
             elseif ([string]$pp.ExecutablePath -match $AppPathRe -and $pn -notmatch $ShellRe -and $pn -notmatch $DevRe -and $pn -notmatch $RunnerRe) { $kind = 'TOOL' }
         }
     }

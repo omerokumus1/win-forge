@@ -191,7 +191,11 @@ foreach ($it in $Items) {
     foreach ($a in $allowed) { if ($a -and $p.StartsWith($a + '\', $IC)) { $inside = $true; break } }
     if (-not $inside) { Write-Output "  skipped (outside the user profile and scanned roots): $p"; continue }
     $before = Get-FolderBytes $p
-    & cmd.exe /d /c rd /s /q "$p" 2>$null | Out-Null
+    # The path goes through an environment variable so cmd always sees it quoted
+    # (PowerShell 5.1 would pass 'R&D' or 'a=b' unquoted and cmd would split it).
+    $env:WF_RD = $p
+    & cmd.exe /d /c rd /s /q '"%WF_RD%"' 2>$null | Out-Null
+    Remove-Item Env:\WF_RD
     if (-not (Test-Path -LiteralPath $p)) {
         $freed += $before
         Write-ChangeLog ("removed {0} ({1})" -f (Short $p), (Format-Size $before))
