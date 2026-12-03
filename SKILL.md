@@ -10,7 +10,7 @@ description: >-
   opt-in project dependency update scan.
 metadata:
   version: 1.2.0
-  forge_spec: 1.1.0
+  forge_spec: 1.2.0
 ---
 
 # Win-Forge (v1)

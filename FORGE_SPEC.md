@@ -1,4 +1,4 @@
-# FORGE_SPEC (`v1.1.0`)
+# FORGE_SPEC (`v1.2.0`)
 
 The shared contract for the **forge** family of agent skills: [win-forge](https://github.com/omerokumus1/win-forge) (Windows 10/11) and [mac-forge](https://github.com/omerokumus1/mac-forge) (macOS). Each skill lives in its own repository and keeps a copy of this file at its root. A skill declares which spec version it follows in its `SKILL.md` frontmatter (`metadata.forge_spec`).
 
@@ -98,7 +98,7 @@ Every forge skill MUST include these six rules, adapted to its platform's tools:
   5. Performance/power flags, security state & drivers/updates
 - Combine **targeted checks** (known bloat, updaters, telemetry) with **open-ended discovery** (all running processes, all startup layers) so unknown bloat is still surfaced.
 - **Nothing silently skipped.** Beyond what the cleanup engine covers, audits SHOULD cover the space and apps of three user profiles, detected from what is installed: **personal** (downloads, media, device backups, photos, cloud sync), **office** (mail, chat and meeting apps) and **developer** (emulators, SDKs, toolchain versions, containers, git worktrees, **AI agent and IDE data**). A **coverage** list SHOULD name large folders no rule explains, so the user can say what they are.
-- **Apps and updates.** The app inventory SHOULD show each removable app's size, data size, last-used date when the OS records one, an unused flag, and available updates with the command or place to update.
+- **Apps and updates.** The app inventory SHOULD show each removable app's size, data size, last-used date when the OS records one, an unused flag, and available updates with the command or place to update. **Built-in and shell tools** (the OS's own terminal and shells, the platform's command-line tools, package managers and git) MUST be listed with their installed version and how they update; tools that ship with the OS update only through an OS update, so pending OS updates MUST be shown too.
 - Personal folders are reported as counts, types, ages and sizes, never file names.
 - Flag safety risks before recommending anything (e.g. OneDrive Known Folder Move active, Windows Update locking a folder, Mac Trash holding files the user may want).
 

@@ -13,7 +13,7 @@ All notable changes to `win-forge` are documented here. The format follows [Keep
 - SKILL modules 7 (App Inventory & Updates) and 8 (Optional Project Dependency Scan); playbooks §9 (owning-tool removal, worktrees, coverage) and §10 (app and project dependency updates).
 
 ### Changed
-- `FORGE_SPEC.md` 1.1.0: nothing silently skipped, removal route order, never-offered items, opt-in modules, app updates in the report.
+- `FORGE_SPEC.md` 1.2.0 (built-in and shell tools and pending OS updates are part of the updates check); 1.1.0: nothing silently skipped, removal route order, never-offered items, opt-in modules, app updates in the report.
 - Report section 2 adds a Beyond the Basic Caches table and a Coverage line; section 3 adds an Apps summary and App Updates table.
 
 ## [1.1.0] - 2026-12-03
