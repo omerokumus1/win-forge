@@ -19,6 +19,7 @@ This document tracks the planned **v2+** expansion of `win-forge` across all **9
   - Docker Desktop & WSL2 virtual disk (`ext4.vhdx` / `docker_data.vhdx`) pruning and `Optimize-VHD` / `diskpart` compaction.
   - Delivery Optimization (`DO`) cache and Windows Error Reporting (`WER`) queues.
   - Dry-run space-reclaim estimator before any deletion.
+  - Git worktree audit (ported from mac-forge v1.1.0): list linked worktrees left by people and AI agents (Claude Code, Codex, Cursor) with `MERGED` / `UPSTREAM_GONE` / `STALE` / `UNPUSHED` / `DIRTY` flags and size; remove approved clean ones with `git worktree remove` (never `--force`).
 
 ## 3. App Manager *(New in v2)*
 - **In v1:** Only ad-hoc removals and `winget` queries were used manually.
