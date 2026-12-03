@@ -77,6 +77,9 @@ An interactive, verification-first **Windows 10 & Windows 11** system audit, cle
 win-forge/
 ├── SKILL.md                  # Core Antigravity skill instructions & interactive workflow
 ├── README.md                 # Project overview, safety model & usage guide
+├── FORGE_SPEC.md             # Shared forge-family contract (phases, report format, versioning)
+├── CHANGELOG.md              # Release history
+├── LICENSE                   # MIT License
 ├── future_development.md     # 9-module v2+ expansion roadmap
 ├── references/
 │   └── playbooks.md          # Verified Win10/11 PowerShell execution playbooks
@@ -121,6 +124,22 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\audit_drivers.ps1
 
 ## Roadmap
 See [future_development.md](./future_development.md) for the **v2+** plan expanding all **9 modules** (including **App Manager**, **System Repair** (`DISM`/`sfc`/`chkdsk`/`lodctr`), deeper **Debloat**, WSL2/Docker `vhdx` compaction, and OEM driver automation).
+
+---
+
+## Versioning & the Forge Family
+
+`win-forge` follows [Semantic Versioning](https://semver.org/). The current version is in the `SKILL.md` frontmatter (`metadata.version`), releases are tagged `vX.Y.Z`, and every change is recorded in [CHANGELOG.md](./CHANGELOG.md).
+
+`win-forge` is part of the **forge** family of agent skills, which share one workflow and report format defined in [FORGE_SPEC.md](./FORGE_SPEC.md):
+- **win-forge**: Windows 10 & Windows 11 (this repository)
+- **[mac-forge](https://github.com/omerokumus1/mac-forge)**: macOS on Apple Silicon & Intel
+
+---
+
+## License
+
+[MIT](./LICENSE) © omerokumus1
 
 ---
 

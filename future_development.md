@@ -77,4 +77,6 @@ This document tracks the planned **v2+** expansion of `win-forge` across all **9
 ## Cross-Cutting Standards for v2+
 - **Interactive One-by-One Execution:** Keep strict separation between Phase 1 (Read-Only Scan), Phase 2 (User Selection), and Phase 3 (Sequential Execution + Verification).
 - **Locale-Safe Scripting:** Always use `CultureInvariant` / `.ToLowerInvariant()` in PowerShell string comparisons (avoiding `tr-TR` `I`/`i` casing bugs).
+- **Elevation on the User's Terms:** Offer "user runs it" (Admin terminal command) or "agent runs it" (native UAC prompt via `Start-Process -Verb RunAs`); never handle passwords in chat or bypass UAC.
+- **Versioning:** Follow [FORGE_SPEC.md](./FORGE_SPEC.md) Section 8. Bump `metadata.version` in `SKILL.md`, add a `CHANGELOG.md` entry, tag `vX.Y.Z`, and move shipped items here from **Planned (v2+)** to **In vX**.
 - **Windows 10 & 11 Parity:** Branch explicitly on `[System.Environment]::OSVersion.Version.Build` (`>= 22000` for Windows 11).

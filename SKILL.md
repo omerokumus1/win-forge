@@ -5,6 +5,9 @@ description: >-
   de-bloating, OneDrive removal, dev/gaming tuning, and driver update workflow.
   Use when the user asks to clean up, speed up, audit disk space, inspect Task
   Manager/startup bloat, disable OneDrive safely, or check/update drivers on Windows.
+metadata:
+  version: 1.1.0
+  forge_spec: 1.0.0
 ---
 
 # Win-Forge (v1)
@@ -22,8 +25,17 @@ An interactive, step-by-step Windows 10 & Windows 11 optimization and cleanup sk
    - **3. Startups, Services, Apps & Drivers** — brief **Drivers & BIOS** status, a **Merged Numbered Action Table** (`#`, `Item`, `Size / RAM`, `What It Does`, `If Disabled / Removed`, `Tag` — `🟢 Safe` / `🟡 Conditional` / `🎮 Gaming`), **Already Clean / Protected** formatted as **nested bullets** (category header bullet + indented sub-bullets, never semicolon-separated inline text), and `"Reply with the numbers to run (e.g., 1, 2)"`.
 3. **Wait for user selection.** Let the user choose which numbered items to run.
 4. **Execute one by one with verification.** Run **one approved task at a time**, verify its result (exit code, free space delta, registry/service/process state), report the outcome briefly, then proceed to the next item.
-5. **Handle elevation cleanly.** Check if the shell is elevated (`IsAdmin`). Run user-scoped actions directly; wrap `HKLM`, `Service`, `cleanmgr`, `powercfg`, or driver installs in an elevated script (`Start-Process powershell -Verb RunAs -Wait`) that logs to a transcript so output is captured. If `-Verb RunAs` fails or is unsupported in the current environment (`InvalidOperationException` / non-interactive runner), do not attempt to bypass elevation—save a self-contained `.ps1` script to scratch/temp, verify `IsAdmin` inside it, and give the user the exact one-line command to run from an Administrator PowerShell (`Win + X → Terminal (Admin)`).
+5. **Handle elevation on the user's terms.** Check if the shell is elevated (`IsAdmin`) and run user-scoped actions directly. For `HKLM`, `Service`, `cleanmgr`, `powercfg`, or driver installs, offer two routes and let the user pick:
+   - **User runs it:** save a self-contained `.ps1` script to scratch/temp that verifies `IsAdmin` at the top, and give the exact one-line command to run from an Administrator PowerShell (`Win + X → Terminal (Admin)`). This suits users comfortable with a terminal.
+   - **Agent runs it** (when the user says "you do it" or isn't comfortable with a terminal): launch the script elevated with `Start-Process powershell -Verb RunAs -Wait` so the native UAC prompt appears, log it with `Start-Transcript`, then read the transcript to verify.
+   - Never ask for, read, or type a password in chat, and never attempt to bypass UAC. Each elevated step needs approval for that exact action. If `-Verb RunAs` fails or is unsupported (`InvalidOperationException` / non-interactive runner), fall back to "User runs it".
 6. **Respond in the user's language.** This skill works in any language—automatically match the user's language and translate all audit summaries, 1-line explanations, removal impacts, and prompts naturally, while keeping exact Windows file paths, registry keys, service names, and process names intact for precision.
+
+---
+
+## Phase 0: Pre-Flight
+
+Before Phase 1, detect and state in one line: OS edition and build (`Build >= 22000` = Windows 11), architecture, whether the shell is elevated (`IsAdmin`), and whether the host shell is sandboxed (writes outside the workspace denied). A sandboxed shell stays read-only: say so instead of reporting "nothing to clean".
 
 ---
 
