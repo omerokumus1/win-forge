@@ -8,6 +8,8 @@
 #
 # Usage:
 #   .\audit_projects.ps1 -List [-Roots <path[]>]   list projects found (no network)
+#     Without -Roots: the usual project folders plus every profile folder that
+#     holds a project (lib_roots.ps1).
 #   .\audit_projects.ps1 <project> [<project> ...]  check the chosen projects
 #
 # Supported: npm / pnpm / yarn, Gradle wrapper, Python (project virtualenv),
@@ -55,13 +57,18 @@ function Get-Ecosystems($d) {
 
 # ------------------------------------------------------------------------------
 if ($List) {
-    if (-not $Roots) {
-        $Roots = @("$env:USERPROFILE\source", "$env:USERPROFILE\Documents", "$env:USERPROFILE\Projects", "$env:USERPROFILE\Code",
-            "$env:USERPROFILE\dev", "$env:USERPROFILE\GitHub", "$env:USERPROFILE\Repos", "$env:USERPROFILE\AndroidStudioProjects",
-            "C:\dev", "C:\src", "C:\Projects", "D:\dev", "D:\Projects")
+    if ($Roots) {
+        $scan = @($Roots | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -Unique)
+        $scanText = ($scan | ForEach-Object { Short $_ }) -join ' '
+    } else {
+        # The usual project folders plus every profile folder that holds a project.
+        . (Join-Path $PSScriptRoot 'lib_roots.ps1')
+        $forgeRoots = @(Get-ForgeRoots)
+        $scan = @($forgeRoots | ForEach-Object { $_.Path })
+        $scanText = Format-ForgeRoots $forgeRoots 'Short'
     }
-    $scan = @($Roots | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -Unique)
     Write-Output "=== PROJECTS FOUND (no network used) ==="
+    if ($scan.Count -gt 0) { Write-Output ("  scanned: " + $scanText) }
     Write-Output "  format: # | project | ecosystems | last commit"
     if ($scan.Count -eq 0) { Write-Output "  no project folders found"; return }
 

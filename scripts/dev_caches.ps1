@@ -17,7 +17,8 @@
 #        .\dev_caches.ps1 -Clean                   remove groups 1 and 2
 #        .\dev_caches.ps1 -CleanDeps               remove group 3
 #        .\dev_caches.ps1 -Clean -CleanDeps        remove all three
-#   Project roots default to the same folders as audit_worktrees.ps1.
+#   Project roots default to the usual project folders plus every profile
+#   folder that holds a project (lib_roots.ps1), shown on the 'scanned:' line.
 #
 # Safety: a project folder is listed only when it is inside a git work tree,
 # not tracked and git-IGNORED (tracked or not-yet-committed source named
@@ -119,14 +120,17 @@ foreach ($base in "$LA\Google", "$LA\JetBrains") {
 $daemons = Get-DaemonProcs
 if ($daemons.Count -gt 0) { Write-Output ("  note: {0} Gradle/Kotlin daemons running (stopped first on -Clean)" -f $daemons.Count) }
 
-if (-not $Roots) {
-    $Roots = @("$U\.claude\worktrees", "$U\.codex\worktrees", "$U\.cursor\worktrees",
-        "$U\source", "$U\Documents", "$U\Projects", "$U\Code",
-        "$U\dev", "$U\GitHub", "$U\Repos", "$U\AndroidStudioProjects",
-        "C:\dev", "C:\src", "C:\Projects", "D:\dev", "D:\Projects")
+if ($Roots) {
+    $scan = @($Roots | ForEach-Object { $_ -replace '^~', $U } | Where-Object { Test-Path -LiteralPath $_ -PathType Container } |
+        ForEach-Object { (Resolve-Path -LiteralPath $_).Path.TrimEnd('\') } | Select-Object -Unique)
+    $scanText = ($scan | ForEach-Object { Short $_ }) -join ' '
+} else {
+    # The usual project folders plus every profile folder that holds a project.
+    . (Join-Path $PSScriptRoot 'lib_roots.ps1')
+    $forgeRoots = @(Get-ForgeRoots)
+    $scan = @($forgeRoots | ForEach-Object { $_.Path })
+    $scanText = Format-ForgeRoots $forgeRoots 'Short'
 }
-$scan = @($Roots | ForEach-Object { $_ -replace '^~', $U } | Where-Object { Test-Path -LiteralPath $_ -PathType Container } |
-    ForEach-Object { (Resolve-Path -LiteralPath $_).Path.TrimEnd('\') } | Select-Object -Unique)
 $hasGit = [bool](Get-Command git -ErrorAction SilentlyContinue)
 
 $targets = @('build', '.build', '.next', 'dist', '.expo', '.gradle', '.cxx', '.turbo', '.parcel-cache', '.svelte-kit', '.nuxt',
@@ -188,7 +192,7 @@ function Write-ProjectGroup($group, $kind) {
 
 Write-Output ""
 Write-Output "=== 2. PROJECT BUILD OUTPUTS (git-ignored, rebuild on next build) ==="
-if ($scan.Count -gt 0 -and $hasGit) { Write-Output ("  scanned: " + (($scan | ForEach-Object { Short $_ }) -join ' ')) }
+if ($scan.Count -gt 0 -and $hasGit) { Write-Output ("  scanned: " + $scanText) }
 Write-ProjectGroup 'build' 'build output'
 Write-Output ""
 Write-Output "=== 3. PROJECT DEPENDENCIES (git-ignored, re-download: npm/yarn/pnpm install, pod install) ==="

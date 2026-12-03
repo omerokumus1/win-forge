@@ -67,6 +67,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\dev_caches.ps1   #
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\dev_ports.ps1    # dev servers / databases on TCP ports (list only)
 ```
 
+**Project folders are found everywhere in the profile.** Every project scan (`audit_worktrees.ps1`, `dev_caches.ps1`, `audit_projects.ps1 -List`) uses [lib_roots.ps1](./scripts/lib_roots.ps1) when no `-Roots` are given: the usual project folders (`~\source`, `~\Documents`, `~\Projects`, AI agent worktree folders, `C:\dev`, `D:\Projects`, ...) and every top-level profile folder that holds a `.git` or a project manifest within 5 levels (e.g. `~\<name>\workspace`). Roots outside the usual list are marked `[EXTRA_ROOT]` on the `scanned:` line: name them in the report so the user knows they were included.
+
 Before recommending any action, verify the OS version (`Build >= 22000` = Windows 11, `< 22000` = Windows 10) and flag any safety risks (e.g., OneDrive Known Folder Move active, or Windows Update actively locking `SoftwareDistribution\Download`). Combine **targeted checks** for known bloat/updaters (Microsoft telemetry/Widgets/OneDrive/Edge/Maps/Geolocation/Office polling, Chrome/Google updaters, Intel/NVIDIA telemetry/updaters, gaming services) with **open-ended discovery** across all running processes, 5 startup layers, and installed apps so unknown bloat is never missed. Note that running Phase 1 elevated (`IsAdmin: True`) also reveals system-wide Scheduled Tasks (e.g. `\Intel\*`, `\GoogleSystem\*`) and multi-SID `$Recycle.Bin` usage hidden from non-admin scans.
 
 ---

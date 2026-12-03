@@ -7,6 +7,8 @@
 # Changes nothing (GIT_OPTIONAL_LOCKS=0, read-only git commands only).
 #
 # Usage: .\audit_worktrees.ps1 [-Roots <path[]>] [-StaleDays 30]
+#   Without -Roots it scans the AI agent worktree folders, the usual project
+#   folders and every profile folder that holds a project (lib_roots.ps1).
 # ==============================================================================
 param([string[]]$Roots, [int]$StaleDays = 30, [int]$MaxDepth = 6)
 $ErrorActionPreference = 'SilentlyContinue'
@@ -30,15 +32,18 @@ Write-Output ""
 Write-Output "=== GIT WORKTREES (linked worktrees, read-only) ==="
 if (-not (Get-Command git -ErrorAction SilentlyContinue)) { Write-Output "  unavailable (git not installed)"; return }
 
-if (-not $Roots) {
-    $Roots = @("$env:USERPROFILE\.claude\worktrees", "$env:USERPROFILE\.codex\worktrees", "$env:USERPROFILE\.cursor\worktrees",
-        "$env:USERPROFILE\source", "$env:USERPROFILE\Documents", "$env:USERPROFILE\Projects", "$env:USERPROFILE\Code",
-        "$env:USERPROFILE\dev", "$env:USERPROFILE\GitHub", "$env:USERPROFILE\Repos", "$env:USERPROFILE\AndroidStudioProjects",
-        "C:\dev", "C:\src", "C:\Projects", "D:\dev", "D:\Projects")
+if ($Roots) {
+    $scan = @($Roots | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -Unique)
+    $scanText = ($scan | ForEach-Object { Short $_ }) -join ' '
+} else {
+    # The usual project folders plus every profile folder that holds a project.
+    . (Join-Path $PSScriptRoot 'lib_roots.ps1')
+    $forgeRoots = @(Get-ForgeRoots)
+    $scan = @($forgeRoots | ForEach-Object { $_.Path })
+    $scanText = Format-ForgeRoots $forgeRoots 'Short'
 }
-$scan = @($Roots | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -Unique)
 if ($scan.Count -eq 0) { Write-Output "  no project folders found"; return }
-Write-Output ("  scanned: " + (($scan | ForEach-Object { Short $_ }) -join ' '))
+Write-Output ("  scanned: " + $scanText)
 
 $skip = @('.git', 'node_modules', 'Pods', '.gradle', 'build', 'dist', '.next', 'bin', 'obj', '.venv', 'venv', 'target', 'AppData')
 function Find-GitFiles($dir, $depth) {

@@ -92,6 +92,7 @@ win-forge/
     ├── audit_worktrees.ps1   # Read-only git worktree audit (people & AI agents)
     ├── audit_apps.ps1        # Read-only app inventory, unused apps & winget updates
     ├── audit_projects.ps1    # Opt-in, read-only project dependency update scan
+    ├── lib_roots.ps1         # Shared project-root discovery: usual folders + every profile folder holding a project
     ├── dev_caches.ps1        # Developer caches, build outputs, node_modules/Pods (list; -Clean, -CleanDeps)
     ├── dev_ports.ps1         # Dev servers / databases on TCP ports with what each is (list; -Stop -All|-Id)
     └── audit_drivers.ps1     # Read-only signed driver & Windows Update driver check
