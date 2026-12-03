@@ -153,5 +153,12 @@ See [future_development.md](./future_development.md) for the **v2+** plan expand
 
 ---
 
-## Contributing & Contact
-If you want to contribute or share feedback, don't hesitate—open an issue or PR, or reach out to me on X: [@omerokumusx](https://x.com/omerokumusx) and [@omerokumusx_tr](https://x.com/omerokumusx_tr).
+## Contributing
+
+Contributions and feedback are welcome: open an issue or a pull request.
+
+## Contact
+
+- **GitHub**: [@omerokumus1](https://github.com/omerokumus1)
+- **LinkedIn**: [Ömer Faruk Okumuş](https://www.linkedin.com/in/omerokumus1/)
+- **X (Twitter)**: [@omerokumusx](https://x.com/omerokumusx) · [@omerokumusx_tr](https://x.com/omerokumusx_tr)
