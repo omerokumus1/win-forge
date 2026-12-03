@@ -1,4 +1,4 @@
-# FORGE_SPEC (`v1.2.0`)
+# FORGE_SPEC (`v1.3.0`)
 
 The shared contract for the **forge** family of agent skills: [win-forge](https://github.com/omerokumus1/win-forge) (Windows 10/11) and [mac-forge](https://github.com/omerokumus1/mac-forge) (macOS). Each skill lives in its own repository and keeps a copy of this file at its root. A skill declares which spec version it follows in its `SKILL.md` frontmatter (`metadata.forge_spec`).
 
@@ -32,7 +32,8 @@ Every forge repository MUST have this structure, with the repo root being the sk
 ├── references/
 │   └── playbooks.md          # Verified execution commands per module (required)
 └── scripts/
-    └── audit_*.{ps1,sh}      # Read-only audit scripts (at least system + disk)
+    ├── audit_*.{ps1,sh}      # Read-only audit scripts (at least system + disk)
+    └── dev_*.{ps1,sh}        # Developer caches and dev servers: list by default, act only with a flag
 ```
 
 ---
@@ -99,6 +100,7 @@ Every forge skill MUST include these six rules, adapted to its platform's tools:
 - Combine **targeted checks** (known bloat, updaters, telemetry) with **open-ended discovery** (all running processes, all startup layers) so unknown bloat is still surfaced.
 - **Nothing silently skipped.** Beyond what the cleanup engine covers, audits SHOULD cover the space and apps of three user profiles, detected from what is installed: **personal** (downloads, media, device backups, photos, cloud sync), **office** (mail, chat and meeting apps) and **developer** (emulators, SDKs, toolchain versions, containers, git worktrees, **AI agent and IDE data**). A **coverage** list SHOULD name large folders no rule explains, so the user can say what they are.
 - **Apps and updates.** The app inventory SHOULD show each removable app's size, data size, last-used date when the OS records one, an unused flag, and available updates with the command or place to update. **Built-in and shell tools** (the OS's own terminal and shells, the platform's command-line tools, package managers and git) MUST be listed with their installed version and how they update; tools that ship with the OS update only through an OS update, so pending OS updates MUST be shown too.
+- **Developer leftovers and dev servers.** On a developer machine the audits MUST list (a) rebuildable developer caches the engine leaves or keeps (build-tool caches and wrappers, IDE build data such as Xcode DerivedData or Android/Gradle caches, package-manager download caches) and git-ignored build output folders inside git projects, and (b) development servers and databases listening on network ports, with project folder and age. Both MUST appear as rows in the action table whenever they found something, marked safe and part of the recommended set. Git-tracked folders, dependency folders and projects with a running process are never listed for removal; apps, IDE helpers and agent servers are never stopped.
 - Personal folders are reported as counts, types, ages and sizes, never file names.
 - Flag safety risks before recommending anything (e.g. OneDrive Known Folder Move active, Windows Update locking a folder, Mac Trash holding files the user may want).
 
@@ -108,7 +110,8 @@ Every forge skill MUST include these six rules, adapted to its platform's tools:
 - Every destructive action MUST have a preview or dry run when the tool offers one, and the user MUST have seen it.
 - Record a revert command for every reversible change.
 - Never bypass OS security (UAC bypasses, disabling SIP, editing protected system volumes).
-- **Removal route order.** (1) the cleanup engine (Mole, or the skill's own verified playbook where there is none), (2) the owning tool's own command (`git worktree remove`, emulator/SDK managers, `docker`, package and version managers, `winget`/`brew`), (3) the owning app, which the user operates with the agent's guidance. An item with none of these is **report only**: never removed with a raw delete.
+- **Removal route order.** (1) the cleanup engine (Mole, or the skill's own verified playbook where there is none), (2) the owning tool's own command (`git worktree remove`, emulator/SDK managers, `docker`, package and version managers, `winget`/`brew`), (3) the owning app, which the user operates with the agent's guidance. An item with none of these is **report only**: never removed with a raw delete. **Exception:** rebuildable developer caches and git-ignored build outputs listed by the skill's own `dev_caches` script may be deleted directly after approval, with each removal logged; they regrow on the next build.
+- **Stopping dev servers.** Graceful stop first, per platform: macOS `SIGTERM` with a wait, never `SIGKILL`; Windows `Stop-Service` for services, otherwise `taskkill /PID <pid>` without `/F` (a close request; `Stop-Process` always terminates hard, `-Force` only skips the prompt), and a headless console server that ignores it is reported for the user to stop in its terminal. A server run by a service manager (`brew services`, Windows services) is stopped through that manager. The agent's own process chain and servers an agent or app started directly are never stopped. Name dependent processes before stopping (e.g. a database a running API uses).
 - **Never offered for removal:** AI agent conversation history, credentials and settings, the user's own files (shown for review in the file manager only), worktrees or projects with uncommitted work, and anything the audit could not read.
 
 ### 4.3 Phase 4 — Re-Scan

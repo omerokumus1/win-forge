@@ -6,11 +6,12 @@ description: >-
   Use when the user asks to clean up, speed up, audit disk space, inspect Task
   Manager/startup bloat, disable OneDrive safely, or check/update drivers on Windows.
   Also covers developer, AI agent/IDE and office/personal space, git worktrees,
-  installed apps with unused detection, available app updates (winget) and an
-  opt-in project dependency update scan.
+  installed apps with unused detection, available app updates (winget),
+  developer cache and build-output cleanup, stopping background dev servers,
+  and an opt-in project dependency update scan.
 metadata:
-  version: 1.2.0
-  forge_spec: 1.2.0
+  version: 1.3.0
+  forge_spec: 1.3.0
 ---
 
 # Win-Forge (v1)
@@ -21,7 +22,7 @@ An interactive, step-by-step Windows 10 & Windows 11 optimization and cleanup sk
 
 ## Core Execution Rules (Interactive & One-by-One)
 
-1. **Never modify anything during initial discovery; always baseline disk, performance, and driver states first.** Before proposing or executing any changes, run [audit_system.ps1](./scripts/audit_system.ps1), [audit_disk.ps1](./scripts/audit_disk.ps1), [audit_gaps.ps1](./scripts/audit_gaps.ps1), [audit_worktrees.ps1](./scripts/audit_worktrees.ps1), [audit_apps.ps1](./scripts/audit_apps.ps1) and [audit_drivers.ps1](./scripts/audit_drivers.ps1) read-only to record current disk space, CPU/RAM load, power/performance flags, GPU routing, startup state, and pending driver updates.
+1. **Never modify anything during initial discovery; always baseline disk, performance, and driver states first.** Before proposing or executing any changes, run [audit_system.ps1](./scripts/audit_system.ps1), [audit_disk.ps1](./scripts/audit_disk.ps1), [audit_gaps.ps1](./scripts/audit_gaps.ps1), [audit_worktrees.ps1](./scripts/audit_worktrees.ps1), [audit_apps.ps1](./scripts/audit_apps.ps1), [audit_drivers.ps1](./scripts/audit_drivers.ps1), [dev_caches.ps1](./scripts/dev_caches.ps1) and [dev_ports.ps1](./scripts/dev_ports.ps1) read-only (the two `dev_*` scripts change nothing without a switch) to record current disk space, CPU/RAM load, power/performance flags, GPU routing, startup state, and pending driver updates.
 2. **Present scannable findings with clear trade-offs.** Never dump dense prose paragraphs alongside a duplicate bottom list. Always organize Phase 1 output under these exact 3 numbered sections:
    - **1. System, Performance & Display State** — compact summary table (`OS & Power`, `CPU & RAM`, `Performance Flags`, `GPU Routing`, `SSD Health` with `🟢 Healthy` / `🟡 Review` / `🔴 Action Needed` tags).
    - **2. Storage & Caches** — clean `Storage Snapshot` table (`Folder / Cache`, `Size`, `Notes`—never an inline run-on line), then a **Beyond the Basic Caches** table from `audit_gaps.ps1` and `audit_worktrees.ps1` (`Area` (Developer / AI agents & IDE / Office / Personal / Worktrees), `Item`, `Size`, `How to remove`, `Flags`) and one **Coverage** line listing large folders no rule explains. Personal folders show only counts and sizes, never file names.
@@ -58,6 +59,13 @@ Before Phase 1, detect and state in one line: OS edition and build (`Build >= 22
 - **Git Worktrees Left by People and AI Agents:** [audit_worktrees.ps1](./scripts/audit_worktrees.ps1)
 - **Installed Apps, Unused Apps & App Updates (winget):** [audit_apps.ps1](./scripts/audit_apps.ps1)
 - **Installed Drivers, BIOS Age, Device Errors & Windows Update Drivers:** [audit_drivers.ps1](./scripts/audit_drivers.ps1)
+- **Developer Caches & Build Outputs (developer profile, list only):** [dev_caches.ps1](./scripts/dev_caches.ps1) lists Gradle caches/wrappers/daemons/JDKs, the Kotlin daemon folder, Android build caches, Visual Studio `ComponentModelCache`, the NuGet HTTP cache (`v3-cache`) and git-ignored build folders in git projects (`build`, `.next`, `dist`, `.expo`, `.gradle`, `.cxx`, .NET `bin`/`obj`, ...; never `node_modules`/`Pods`/`.venv`). Only git-ignored, untracked folders are listed, so committed or uncommitted source never is (`UNIGNORED` = report only); projects whose path appears in a running process's command line are flagged `RUNNING` and skipped. The Gradle rows of `audit_gaps.ps1` are covered by this row: show the space once, with the `dev_caches.ps1` route.
+- **Background Dev Servers & Ports (developer profile, list only):** [dev_ports.ps1](./scripts/dev_ports.ps1) lists dev servers and databases listening on TCP ports (node, python, ruby, java, php, dotnet, redis, postgres, mysql, mongo, ...) with project folder and age, and flags `SERVICE(<name>)` for Windows services. Windows, apps, IDE helpers and agent servers are listed apart and never stopped.
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\dev_caches.ps1   # developer caches + project build outputs (list only)
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\dev_ports.ps1    # dev servers / databases on TCP ports (list only)
+```
 
 Before recommending any action, verify the OS version (`Build >= 22000` = Windows 11, `< 22000` = Windows 10) and flag any safety risks (e.g., OneDrive Known Folder Move active, or Windows Update actively locking `SoftwareDistribution\Download`). Combine **targeted checks** for known bloat/updaters (Microsoft telemetry/Widgets/OneDrive/Edge/Maps/Geolocation/Office polling, Chrome/Google updaters, Intel/NVIDIA telemetry/updaters, gaming services) with **open-ended discovery** across all running processes, 5 startup layers, and installed apps so unknown bloat is never missed. Note that running Phase 1 elevated (`IsAdmin: True`) also reveals system-wide Scheduled Tasks (e.g. `\Intel\*`, `\GoogleSystem\*`) and multi-SID `$Recycle.Bin` usage hidden from non-admin scans.
 
@@ -67,7 +75,7 @@ Before recommending any action, verify the OS version (`Build >= 22000` = Window
 
 Use the exact verified commands and OS-specific branches in [playbooks.md](./references/playbooks.md) for each approved item.
 
-**Removal route (in this order):** the owning tool's own command first (`sdkmanager`, `avdmanager`, `docker`, `wsl`, `ollama`, `nvm`, `pyenv`, `rustup`, `npm`/`pnpm`/`yarn`, `dotnet nuget locals`, `winget uninstall`, `git worktree remove`), then the owning app's own settings (the user operates it, e.g. Teams/Slack/WhatsApp cache, Outlook offline mail), else report-only. Cache folders listed in Module 1 may be cleared directly. **Never offered for removal:** AI agent conversation history, personal files (Documents, Pictures, Videos, Music, Downloads content — show counts and sizes only), browser profiles and logins, folders the scan could not read, and anything flagged `DIRTY`, `LOCKED` or currently running.
+**Removal route (in this order):** the owning tool's own command first (`sdkmanager`, `avdmanager`, `docker`, `wsl`, `ollama`, `nvm`, `pyenv`, `rustup`, `npm`/`pnpm`/`yarn`, `dotnet nuget locals`, `winget uninstall`, `git worktree remove`), then the owning app's own settings (the user operates it, e.g. Teams/Slack/WhatsApp cache, Outlook offline mail), else report-only; never a blind `Remove-Item -Recurse`. Cache folders listed in Module 1 may be cleared directly. **One more exception:** rebuildable developer caches and git-ignored project build outputs listed by `dev_caches.ps1` are removed with `dev_caches.ps1 -Clean` (direct delete, logged), because they regrow on the next build. **Never offered for removal:** AI agent conversation history, personal files (Documents, Pictures, Videos, Music, Downloads content — show counts and sizes only), browser profiles and logins, folders the scan could not read, and anything flagged `DIRTY`, `LOCKED` or currently running.
 
 1. **Disk & Cache Cleanup**
    - Clear User `Temp` (skip locked files), `CrashDumps`, `.nuget\packages`, Chrome/Edge `Cache` folders only (never cookies/logins), and Recycle Bin.
@@ -75,6 +83,7 @@ Use the exact verified commands and OS-specific branches in [playbooks.md](./ref
    - Check `UsoSvc` / recent timestamps before touching `C:\Windows\SoftwareDistribution\Download`; if locked by an active Windows Update download, skip and advise cleaning after restart.
    - Clean `C:\Windows.old`, `Update Cleanup`, and `Temporary Setup Files` safely via `cleanmgr.exe /sagerun:99` (`VolumeCaches` `StateFlags0099 = 2`).
    - Move large folders/games from `C:` to a secondary drive (`D:`) via `robocopy` + directory junction (`mklink /J`) when requested.
+   - **Developer caches & build outputs:** when `dev_caches.ps1` found anything, it is always a row in the action table (`🟢 Safe`, part of the recommended set). On approval run `dev_caches.ps1 -Clean` (stops Gradle daemons first and skips the Gradle/Kotlin rows if they keep running, skips `RUNNING` projects and a running Visual Studio's cache), then re-run it to show `total: 0` (items still in use show as `partly removed`). Dependencies (`node_modules`, `.nuget\packages`) stay with their own tools.
 
 2. **OneDrive Full Disable (Known-Folder-Safe)**
    - **MANDATORY PRE-CHECK:** Inspect `HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders` (`Desktop`, `Personal`, `My Pictures`) **before** deleting `OneDrive`.
@@ -86,6 +95,7 @@ Use the exact verified commands and OS-specific branches in [playbooks.md](./ref
    - Audit all 5 layers: `HKCU/HKLM\...\Run`, Startup folders, Store `AppModel\SystemAppData` (`State = 1` disables), Scheduled Tasks (e.g., `\PowerToys\Autorun for <user>`), and Services.
    - Disable Edge `StartupBoostEnabled` & `BackgroundModeEnabled` via `HKLM:\SOFTWARE\Policies\Microsoft\Edge`.
    - Set on-demand third-party services to `Manual` (or `Disabled` if they self-revert to `Automatic` on reboot, such as `PCManager Service Store`).
+   - **Background dev servers:** when `dev_ports.ps1` found `DEV` rows, they are always a row in the action table (`🟢 Safe`, recommended), listing each server's project and port. On approval run `dev_ports.ps1 -Stop` (all) or `-Stop -Id <pid>,<pid>` (some): `taskkill /PID` without `/F` (a close request) with a 10 s wait; never `Stop-Process`, never `/F`. Console servers usually refuse a close request: the script then reports `still running`, and the user stops it with `Ctrl+C` in its terminal. `SERVICE(<name>)` rows are stopped with `Stop-Service` (elevated; otherwise give the exact command for **Terminal (Admin)**); the startup type stays as it is, so say it starts again at boot if it is `Automatic`. Before stopping, name any server another running process depends on (e.g. a database a running API uses), and say that a stopped API whose `dist` was cleaned needs a rebuild before it starts again. The agent's own process chain and servers an agent or app started directly (MCP servers, language servers) are never `DEV`.
 
 4. **Taskbar & UI Cleanup (Win 10 vs. Win 11)**
    - **Windows 10** (`Build < 22000`): Set `HKLM:\SOFTWARE\Policies\Microsoft\Windows\Windows Feeds\EnableFeeds = 0` (News and interests / weather widget).

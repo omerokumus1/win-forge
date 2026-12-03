@@ -16,7 +16,7 @@ An interactive, verification-first **Windows 10 & Windows 11** system audit, cle
 
 `win-forge` enforces a strict four-phase, **iterative** workflow:
 
-1. **Phase 1 — Read-Only Discovery (Fixed 5-Step Plan + Baseline):** Displays the standardized 5-part read-only analysis plan and runs non-destructive PowerShell audits (`audit_system.ps1`, `audit_disk.ps1`, and `audit_drivers.ps1`) to capture baseline disk space, large files, caches, bloatware, CPU/RAM load, performance flags (`HAGS`, `HVCI`, `TRIM`), GPU routing, 5-layer startups, Known Folders, targeted + general background processes, and pending driver updates. Nothing is modified until you decide.
+1. **Phase 1 — Read-Only Discovery (Fixed 5-Step Plan + Baseline):** Displays the standardized 5-part read-only analysis plan and runs non-destructive PowerShell audits (`audit_system.ps1`, `audit_disk.ps1`, `audit_gaps.ps1`, `audit_worktrees.ps1`, `audit_apps.ps1`, `audit_drivers.ps1`, plus `dev_caches.ps1` and `dev_ports.ps1` in list mode) to capture baseline disk space, large files, caches, bloatware, CPU/RAM load, performance flags (`HAGS`, `HVCI`, `TRIM`), GPU routing, 5-layer startups, Known Folders, targeted + general background processes, and pending driver updates. Nothing is modified until you decide.
 2. **Phase 2 — User Selection (Scannable Sections + Trade-Offs):** Organizes findings cleanly under **1. System, Performance & Display State**, **2. Storage & Caches**, and **3. Startups, Services, Apps & Drivers**—featuring a **Merged Numbered Action Table** (explaining what each item does, what happens if disabled/removed, and its safety tag: `🟢 Safe`, `🟡 Conditional`, `🎮 Gaming`) plus nested bullets for already-clean items.
 3. **Phase 3 — One-by-One Execution & Verification:** Runs one approved task at a time (elevating cleanly via transcript-logged UAC sessions, or providing an `IsAdmin`-guarded script when the host runner cannot elevate), verifies the new state (free space delta, registry value, service status, or driver version), and reports back before moving on.
 4. **Phase 4 — Final Re-Scan & Iterative Tracking:** Re-runs the read-only audit scripts at the end to report a verified **before-vs-after delta**, and reminds you that Windows optimization is **iterative**—OS/Store updates and new installs can re-enable features or add new background tasks over time, so periodic re-runs keep your machine dialed in.
@@ -43,6 +43,7 @@ An interactive, verification-first **Windows 10 & Windows 11** system audit, cle
 - Checks `C:\Windows\SoftwareDistribution\Download` for active `UsoSvc` locks before touching it so live Windows Updates are never corrupted.
 - Removes `C:\Windows.old`, `Update Cleanup`, and `Temporary Setup Files` using Windows' built-in Disk Cleanup (`cleanmgr.exe /sagerun:99`).
 - Supports relocating large folders/games to a secondary drive (`D:`) via `robocopy` + `mklink /J`.
+- Lists rebuildable developer caches (Gradle, Kotlin daemon, Android build caches, Visual Studio `ComponentModelCache`, NuGet HTTP cache) and git-ignored build folders in git projects (`dev_caches.ps1`); `-Clean` removes them after approval. This is the one direct delete outside Module 1 caches; tracked, uncommitted (`UNIGNORED`) and in-use (`RUNNING`) folders are never removed, and every removal is logged in `%LOCALAPPDATA%\win-forge\changes.log`.
 
 ### 3. Known-Folder-Safe OneDrive Disable
 - **Safety Guardrail:** Always checks `User Shell Folders` (`Desktop`, `Personal`, `My Pictures`) **before** touching `OneDrive`. If Known Folder Move redirected your folders into `OneDrive\`, it migrates local files and repoints Windows back to `C:\Users\<user>\Desktop`, `Documents`, and `Pictures` first.
@@ -53,6 +54,7 @@ An interactive, verification-first **Windows 10 & Windows 11** system audit, cle
 - Disables **Microsoft Edge** `StartupBoostEnabled` and `BackgroundModeEnabled` via Policy.
 - Disables Store app auto-starts (`State = 1`) and PowerToys both in `settings.json` and Task Scheduler.
 - Sets on-demand third-party services to `Manual` (or `Disabled` for services that self-revert to `Automatic`, such as `PCManager Service Store`).
+- Lists dev servers and databases listening on TCP ports with project folder and age (`dev_ports.ps1`); `-Stop` sends a close request (`taskkill` without `/F`) or `Stop-Service` for Windows services, never a hard kill. Apps, IDE helpers and agent servers are never stopped.
 
 ### 5. Taskbar Widget Removal (Win 10 & Win 11)
 - **Windows 10:** Disables News and interests via `HKLM:\SOFTWARE\Policies\Microsoft\Windows\Windows Feeds\EnableFeeds = 0`.
@@ -90,6 +92,8 @@ win-forge/
     ├── audit_worktrees.ps1   # Read-only git worktree audit (people & AI agents)
     ├── audit_apps.ps1        # Read-only app inventory, unused apps & winget updates
     ├── audit_projects.ps1    # Opt-in, read-only project dependency update scan
+    ├── dev_caches.ps1        # Developer caches + git-ignored build outputs (list; -Clean removes)
+    ├── dev_ports.ps1         # Dev servers / databases on TCP ports (list; -Stop stops gracefully)
     └── audit_drivers.ps1     # Read-only signed driver & Windows Update driver check
 ```
 
@@ -125,6 +129,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\audit_drivers.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\audit_gaps.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\audit_worktrees.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\audit_apps.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\dev_caches.ps1   # list only; -Clean after approval
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\dev_ports.ps1    # list only; -Stop [-Id <pid>,...] after approval
 # Opt-in (uses package registries): list projects, then check the ones you pick
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\audit_projects.ps1 -List
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\audit_projects.ps1 C:\path\to\project

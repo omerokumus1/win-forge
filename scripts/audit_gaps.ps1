@@ -99,11 +99,11 @@ if ($dev) {
         $newest = ($vers | Sort-Object { $v = $_.Name -replace '[^\d.]', ''; if ($v -notmatch '\.') { $v += '.0' }; try { [version]$v } catch { [version]'0.0' } } | Select-Object -Last 1).Name
         foreach ($v in $vers) {
             $f = if ($v.Name -eq $newest) { '-' } else { 'OLD_VERSION' }
-            Item "Gradle $($v.Name) cache" $v.FullName "Gradle deletes unused versions after 30 days of non-use; else remove when no project uses it" $f
+            Item "Gradle $($v.Name) cache" $v.FullName "covered by dev_caches.ps1 (same space; Gradle also prunes versions unused for 30 days)" $f
         }
-        Item "Gradle dependency cache" "$U\.gradle\caches\modules-2" "re-downloads on next build; Gradle prunes it automatically"
+        Item "Gradle dependency cache" "$U\.gradle\caches\modules-2" "covered by dev_caches.ps1 (same space; re-downloads on next build)"
     }
-    Versions "$U\.gradle\wrapper\dists" "Gradle distribution" "remove versions no project's gradle-wrapper.properties uses:"
+    Versions "$U\.gradle\wrapper\dists" "Gradle distribution" "covered by dev_caches.ps1 (same space):"
     Item "Maven repository" "$U\.m2\repository" "re-downloads on next build"
     Item "Yarn cache" "$LA\Yarn\Cache" "'yarn cache clean'"
     Item "pnpm store" "$LA\pnpm\store" "'pnpm store prune'"

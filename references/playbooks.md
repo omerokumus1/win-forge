@@ -47,6 +47,16 @@ robocopy "C:\SourceFolder" "D:\TargetFolder" /E /COPYALL /MOVE /R:1 /W:1
 cmd /c mklink /J "C:\SourceFolder" "D:\TargetFolder"
 ```
 
+### Developer Caches & Build Outputs — `dev_caches.ps1`
+- List (read-only): `.\scripts\dev_caches.ps1` (`-Roots <path[]>` to scan other project folders). Global: `%USERPROFILE%\.gradle\{caches,wrapper\dists,daemon,native,.tmp,jdks}`, `%USERPROFILE%\.kotlin\daemon`, `%USERPROFILE%\.android\{build-cache,cache}`, `%LOCALAPPDATA%\Microsoft\VisualStudio\<version>\ComponentModelCache`, `%LOCALAPPDATA%\NuGet\v3-cache`. Projects (same roots as `audit_worktrees.ps1`): git-ignored, untracked `build`, `.build`, `.next`, `dist`, `.expo`, `.gradle`, `.cxx`, `.turbo`, `.parcel-cache`, `.svelte-kit`, `.nuxt`, `.angular`, `__pycache__`, `.pytest_cache`, `.mypy_cache`, `.dart_tool`, and `bin` / `obj` next to a `*.csproj` / `*.fsproj` / `*.vbproj`, inside a git work tree. A matching folder that is not git-ignored is shown `UNIGNORED` (report only: it may be uncommitted source).
+- `RUNNING (skipped)`: a running process's command line names the project folder (Windows has no cheap per-process working directory). A server started with a relative path from inside the project is not caught: ask the user to stop dev servers first (`dev_ports.ps1`).
+- Remove all listed: `.\scripts\dev_caches.ps1 -Clean`. It stops Gradle daemons first (`gradle --stop` when Gradle is on `PATH`; if daemons keep running it skips the Gradle/Kotlin rows and says to run `gradlew --stop` or close Android Studio), skips `RUNNING` projects and the Visual Studio cache while `devenv.exe` runs, removes each folder with `rd /s /q` (junctions and symlinks inside are removed, never followed), only under `%USERPROFILE%` or a scanned root, and logs every removal. Files still in use stay (`partly removed`). Then re-run the list to show `total: 0`.
+- Cost: the next Gradle sync re-downloads dependencies and wrappers (minutes, needs network); the next Visual Studio start rebuilds its component cache; NuGet re-downloads package metadata.
+- Never here: `node_modules`, `Pods`, `.venv` (dependencies), `.nuget\packages` (Module 1 / `dotnet nuget locals`), emulators and SDKs (§9 owning tools).
+
+### Change Log
+Scripts that change something append one line per change to `%LOCALAPPDATA%\win-forge\changes.log`: `yyyy-MM-dd HH:mm | what changed | revert: <command or none>`. Show the new lines after each step.
+
 ---
 
 ## 3. OneDrive Full Disable (Known-Folder-Safe)
@@ -108,6 +118,12 @@ cmd /c rmdir "C:\ShadowTemp_OneDrive"
   Set-ItemProperty -Path $edgePol -Name "BackgroundModeEnabled" -Value 0 -Type DWord
   ```
 - **Services (Elevated):** Use `Set-Service -Name "<name>" -StartupType Manual` (use `Disabled` for services that self-revert to `Automatic`, e.g., `PCManager Service Store`). Note that MSIX/Store-packaged services whose `PathName` is inside `C:\Program Files\WindowsApps\` (e.g., `IntelGraphicsSoftwareService`, `SamsungQuickShareService`) throw `Access is denied` (`ERROR 5`) on `Set-Service` / `sc config` even as Admin—uninstall the parent Store `AppxPackage` if unwanted.
+
+### Background Dev Servers & Ports — `dev_ports.ps1`
+- List (read-only): `.\scripts\dev_ports.ps1` → `pid | process | ports | project folder | running for | flags`. `DEV` = dev runtime or database (node, bun, deno, python, ruby, java, php, go, dotnet, redis, postgres, mysql, mariadb, mongo, nginx, caddy, ...). Windows itself (`System`, `svchost`, `lsass`), Store apps (`WindowsApps`), IDE extensions (`.vscode\extensions`, `.cursor\extensions`), agent servers (`claude`, `codex`, `opencode`, ...) and runtimes an app or agent started directly are listed apart and never stopped, as is the agent's own process chain. The project folder comes from the command line (first absolute path argument), else the program's folder.
+- Check dependencies first: a database row with clients (`Get-NetTCPConnection -LocalPort <port> -State Established`) is used by another process; name it and stop that one too or keep both.
+- Stop all `DEV` rows: `.\scripts\dev_ports.ps1 -Stop`; some: `.\scripts\dev_ports.ps1 -Stop -Id <pid>,<pid>`. `taskkill /PID <pid>` without `/F` (plus the `npm` / `pnpm` / `yarn` / `node` runner when its command line names the same project), 10 s wait. Never `Stop-Process` (it always terminates hard) and never `/F`. A console server usually refuses the close request: it is reported `still running` and the user presses `Ctrl+C` in its terminal.
+- `SERVICE(<name>)` rows: `Stop-Service -Name '<name>'` from an elevated shell (revert `Start-Service -Name '<name>'`). The startup type stays; to keep it from starting at boot, `Set-Service -Name '<name>' -StartupType Manual` is a separate decision (revert `-StartupType Automatic`).
 
 ---
 
@@ -195,14 +211,14 @@ Use these reference notes alongside open-ended discovery so every option present
 
 ## 9. Space Beyond the Basic Caches — Owning Tool or Owning App
 
-`audit_gaps.ps1` and `audit_worktrees.ps1` report space the Module 1 cache cleanup does not cover. Remove it with the tool that owns it, never with a blind `Remove-Item -Recurse`. Run one command at a time and re-measure after each.
+`audit_gaps.ps1` and `audit_worktrees.ps1` report space the Module 1 cache cleanup does not cover. Remove it with the tool that owns it, never with a blind `Remove-Item -Recurse` (only exception: `dev_caches.ps1 -Clean` for the rebuildable caches and build outputs it lists, §2). Run one command at a time and re-measure after each.
 
 | Item | Command (owning tool) | Notes |
 | :--- | :--- | :--- |
 | Android system images not used by an AVD | `sdkmanager --uninstall "system-images;android-34;google_apis;x86_64"` | Keep images flagged `USED_BY_AVD`. |
 | Android Virtual Devices | `avdmanager delete avd -n <name>` | Or Android Studio > Device Manager. |
 | Old Android NDK versions | `sdkmanager --uninstall "ndk;<version>"` | Keep the version in the project's `ndkVersion`. |
-| Old Gradle distributions (`~\.gradle\wrapper\dists`) | Close Android Studio / Gradle daemons (`gradlew --stop`), then delete old version folders | Keep the newest and any version a project's wrapper pins. |
+| Gradle caches, per-version caches and wrapper distributions (`~\.gradle\caches`, `~\.gradle\wrapper\dists`) | Through the `dev_caches.ps1` row (§2), not here | `audit_gaps.ps1` Gradle rows are the same space: show it once. |
 | Docker images, build cache, volumes | `docker system df`, then `docker image prune -a`, `docker builder prune` | `docker volume prune` deletes data: ask separately. |
 | WSL distro disks (`ext4.vhdx`) | Inside the distro clean first, then `wsl --shutdown` and `Optimize-VHD -Path <vhdx> -Mode Full` (Hyper-V module, elevated) or `diskpart` `compact vdisk` | Never delete a `.vhdx`; `wsl --unregister <distro>` deletes the distro and is a separate, explicit decision. |
 | Ollama models | `ollama list`, then `ollama rm <model>` | |
