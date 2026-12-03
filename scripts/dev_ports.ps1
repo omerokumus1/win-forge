@@ -8,8 +8,10 @@
 # rows are ever stopped.
 #
 # Usage: .\dev_ports.ps1                      list only (read-only, default)
-#        .\dev_ports.ps1 -Stop                stop every DEV row (after user approval)
+#        .\dev_ports.ps1 -Stop -All           stop every DEV row
 #        .\dev_ports.ps1 -Stop -Id 1234,5678  stop only these DEV pids
+#   The agent shows the list (port, what it is, project) and asks the user
+#   first; '-Stop' alone stops nothing (exit code 2).
 #
 # Stopping: a DEV row run by a Windows service (SERVICE(<name>)) is stopped with
 # Stop-Service (needs an elevated shell; otherwise the exact command is
@@ -18,8 +20,12 @@
 # its terminal'. Never Stop-Process, never /F. Every stop is appended to
 # %LOCALAPPDATA%\win-forge\changes.log with a revert hint.
 # ==============================================================================
-param([switch]$Stop, [int[]]$Id)
+param([switch]$Stop, [switch]$All, [int[]]$Id)
 $ErrorActionPreference = 'SilentlyContinue'
+if ($Stop -and -not $All -and -not $Id) {
+    Write-Output "-Stop needs -All or the ids the user chose (-Id <pid>,...); nothing stopped"
+    exit 2
+}
 $Inv = [Globalization.CultureInfo]::InvariantCulture
 $U = $env:USERPROFILE; $LA = $env:LOCALAPPDATA
 $IC = [StringComparison]::OrdinalIgnoreCase
@@ -47,6 +53,38 @@ $AgentCmdRe = '[\\/](@anthropic-ai[\\/]claude-code|@openai[\\/]codex|opencode-ai
 $ShellRe = '^(cmd|powershell|pwsh|windowsterminal|bash|sh|wsl|conhost|openconsole|explorer)$'
 $ToolPathRe = '\\WindowsApps\\(?!PythonSoftwareFoundation\.)|\\\.vscode\\extensions\\|\\\.cursor\\extensions\\|\\\.windsurf\\extensions\\|\\\.vscode-server\\'
 $AppPathRe = '\\Program Files( \(x86\))?\\|\\AppData\\Local\\Programs\\'
+
+# Short, plain description of what a dev process is, from its own and its parent's command line.
+function Get-Description($name, $text) {
+    $c = ' ' + ($text -replace '\\', '/') + ' '
+    if ($c -match 'next-server|next[/ ]dist[/ ]bin[/ ]next|[/ ]next(\.cmd)? dev') { return 'Next.js dev server' }
+    if ($c -match '[/ ]vite[/ .]') { return 'Vite dev server' }
+    if ($c -match 'react-native.*start|metro') { return 'React Native Metro bundler' }
+    if ($c -match 'expo.*start|[/ ]expo ') { return 'Expo dev server' }
+    if ($c -match 'nest start|@nestjs') { return 'NestJS API (watch mode)' }
+    if ($c -match '[ /"]dist/main(\.js)?[ "]') { return 'Node API (built app)' }
+    if ($c -match 'webpack') { return 'Webpack dev server' }
+    if ($c -match 'storybook') { return 'Storybook' }
+    if ($c -match 'http\.server') { return 'Python static file server' }
+    if ($c -match 'manage\.py.*runserver') { return 'Django dev server' }
+    if ($c -match 'uvicorn|gunicorn|flask|waitress') { return 'Python web server' }
+    if ($c -match 'rails|puma') { return 'Rails server' }
+    if ($c -match 'redis-server|valkey-server') { return 'Redis (cache / queue database)' }
+    if ($c -match 'postgres') { return 'PostgreSQL database' }
+    if ($c -match 'mysqld|mariadbd') { return 'MySQL / MariaDB database' }
+    if ($c -match 'mongod') { return 'MongoDB database' }
+    if ($c -match 'memcached') { return 'Memcached' }
+    if ($c -match 'GradleDaemon|gradle') { return 'Gradle daemon' }
+    switch -regex ($name) {
+        '^(node|nodejs|bun|deno)$' { return 'Node.js server' }
+        '^python' { return 'Python server' }
+        '^ruby' { return 'Ruby server' }
+        '^java' { return 'Java server' }
+        '^php' { return 'PHP server' }
+        '^dotnet$' { return '.NET server' }
+    }
+    return "$name server"
+}
 
 function BaseName($p) { if (-not $p.Name) { return '' } return ($p.Name -replace '\.exe$', '').ToLowerInvariant() }
 
@@ -121,7 +159,7 @@ function Get-ProjectDir($p) {
 
 $devRows = New-Object Collections.Generic.List[object]
 $tools = New-Object Collections.Generic.List[string]
-Write-Output "  format: pid | process | ports | project folder | running for | flags"
+Write-Output "  format: pid | port(s) | what it is | project folder | running for | flags"
 foreach ($k in ($ports.Keys | Sort-Object)) {
     $p = $procById[[int]$k]
     $portList = ($ports[$k] | Sort-Object) -join ','
@@ -155,7 +193,9 @@ foreach ($k in ($ports.Keys | Sort-Object)) {
     $proj = Get-ProjectDir $p
     $fromArgs = -not ($p.ExecutablePath -and $proj -eq (Split-Path $p.ExecutablePath -Parent))
     $devRows.Add([PSCustomObject]@{ ProcId = [int]$k; Name = $name; Proj = $proj; FromArgs = $fromArgs; Service = $svc })
-    $line = ("  {0} | {1} | {2} | {3} | {4} | DEV {5}" -f $k, $name, $portList, (Short $proj), (Format-Age $p.CreationDate), $flags).TrimEnd()
+    $ppText = ''; $ppd = Get-ParentProc $p; if ($ppd) { $ppText = [string]$ppd.CommandLine }
+    $what = Get-Description $name ($full + ' ' + $ppText)
+    $line = ("  {0} | {1} | {2} | {3} | {4} | DEV {5}" -f $k, $portList, $what, (Short $proj), (Format-Age $p.CreationDate), $flags).TrimEnd()
     Write-Output $line
 }
 if ($devRows.Count -eq 0) { Write-Output "  no development servers listening" }

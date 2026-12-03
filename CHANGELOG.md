@@ -7,13 +7,13 @@ All notable changes to `win-forge` are documented here. The format follows [Keep
 Follows FORGE_SPEC v1.3.0.
 
 ### Added
-- `dev_caches.ps1`: lists Gradle caches, wrappers, daemons and JDKs, the Kotlin daemon folder, Android build caches, Visual Studio `ComponentModelCache`, the NuGet HTTP cache and git-ignored build folders in git projects (incl. .NET `bin`/`obj`); `-Clean` removes them (stops Gradle daemons first, skips projects a running process uses, removes with `rd /s /q` so links are never followed, logs each removal).
-- `dev_ports.ps1`: lists development servers and databases listening on TCP ports with project folder and age; `-Stop [-Id <pid>,...]` stops them gracefully (`taskkill` without `/F`, `Stop-Service` for Windows services). Apps, IDE helpers and agent servers are never stopped.
+- `dev_caches.ps1`: lists Gradle caches, wrappers, daemons and JDKs, the Kotlin daemon folder, Android build caches, Visual Studio `ComponentModelCache`, the NuGet HTTP cache, cache folders of old Android Studio / JetBrains versions, git-ignored build folders in git projects (incl. .NET `bin`/`obj`) and project dependencies (`node_modules`, `Pods`), with totals per group; `-Clean` removes caches and build outputs, `-CleanDeps` removes dependencies (stops Gradle daemons first, skips projects a running process uses, removes with `rd /s /q` so links are never followed, retries once, logs each removal).
+- `dev_ports.ps1`: lists development servers and databases listening on TCP ports with port, a short description of what each is, project folder and age; the agent asks before stopping, then `-Stop -All` or `-Stop -Id <pid>,...` stops them gracefully (`taskkill` without `/F`, `Stop-Service` for Windows services; bare `-Stop` refuses). Apps, IDE helpers and agent servers are never stopped.
 - Both are always rows in the Phase 2 action table when they find something, marked safe and recommended.
 - Change log: changes made by scripts are appended to `%LOCALAPPDATA%\win-forge\changes.log` with a revert hint.
 
 ### Changed
-- Removal rule: a direct delete is allowed for the rebuildable caches and build outputs that `dev_caches.ps1` lists.
+- Removal rule: a direct delete is allowed for the rebuildable caches, build outputs and dependency folders that `dev_caches.ps1` lists.
 - `audit_gaps.ps1` Gradle rows now point to `dev_caches.ps1`, so the same space is shown once.
 - `FORGE_SPEC.md` 1.3.0: developer caches, build outputs and dev servers are required checks on developer machines.
 

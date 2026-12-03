@@ -43,7 +43,7 @@ An interactive, verification-first **Windows 10 & Windows 11** system audit, cle
 - Checks `C:\Windows\SoftwareDistribution\Download` for active `UsoSvc` locks before touching it so live Windows Updates are never corrupted.
 - Removes `C:\Windows.old`, `Update Cleanup`, and `Temporary Setup Files` using Windows' built-in Disk Cleanup (`cleanmgr.exe /sagerun:99`).
 - Supports relocating large folders/games to a secondary drive (`D:`) via `robocopy` + `mklink /J`.
-- Lists rebuildable developer caches (Gradle, Kotlin daemon, Android build caches, Visual Studio `ComponentModelCache`, NuGet HTTP cache) and git-ignored build folders in git projects (`dev_caches.ps1`); `-Clean` removes them after approval. This is the one direct delete outside Module 1 caches; tracked, uncommitted (`UNIGNORED`) and in-use (`RUNNING`) folders are never removed, and every removal is logged in `%LOCALAPPDATA%\win-forge\changes.log`.
+- Lists rebuildable developer caches (Gradle, Kotlin daemon, Android build caches, Visual Studio `ComponentModelCache`, NuGet HTTP cache, old Android Studio / JetBrains version caches), git-ignored build folders and project dependencies (`node_modules`, `Pods`) in git projects (`dev_caches.ps1`); `-Clean` removes caches and build outputs, `-CleanDeps` removes dependencies, each after approval. This is the one direct delete outside Module 1 caches; tracked, uncommitted (`UNIGNORED`) and in-use (`RUNNING`) folders are never removed, and every removal is logged in `%LOCALAPPDATA%\win-forge\changes.log`.
 
 ### 3. Known-Folder-Safe OneDrive Disable
 - **Safety Guardrail:** Always checks `User Shell Folders` (`Desktop`, `Personal`, `My Pictures`) **before** touching `OneDrive`. If Known Folder Move redirected your folders into `OneDrive\`, it migrates local files and repoints Windows back to `C:\Users\<user>\Desktop`, `Documents`, and `Pictures` first.
@@ -54,7 +54,7 @@ An interactive, verification-first **Windows 10 & Windows 11** system audit, cle
 - Disables **Microsoft Edge** `StartupBoostEnabled` and `BackgroundModeEnabled` via Policy.
 - Disables Store app auto-starts (`State = 1`) and PowerToys both in `settings.json` and Task Scheduler.
 - Sets on-demand third-party services to `Manual` (or `Disabled` for services that self-revert to `Automatic`, such as `PCManager Service Store`).
-- Lists dev servers and databases listening on TCP ports with project folder and age (`dev_ports.ps1`); `-Stop` sends a close request (`taskkill` without `/F`) or `Stop-Service` for Windows services, never a hard kill. Apps, IDE helpers and agent servers are never stopped.
+- Lists dev servers and databases listening on TCP ports with port, what each is (e.g. Next.js dev server, Node API, Redis, PostgreSQL), project folder and age (`dev_ports.ps1`). The agent asks which to stop; `-Stop -All` or `-Stop -Id <pid>,...` then sends a close request (`taskkill` without `/F`) or `Stop-Service` for Windows services, never a hard kill. Apps, IDE helpers and agent servers are never stopped.
 
 ### 5. Taskbar Widget Removal (Win 10 & Win 11)
 - **Windows 10:** Disables News and interests via `HKLM:\SOFTWARE\Policies\Microsoft\Windows\Windows Feeds\EnableFeeds = 0`.
@@ -92,8 +92,8 @@ win-forge/
     ├── audit_worktrees.ps1   # Read-only git worktree audit (people & AI agents)
     ├── audit_apps.ps1        # Read-only app inventory, unused apps & winget updates
     ├── audit_projects.ps1    # Opt-in, read-only project dependency update scan
-    ├── dev_caches.ps1        # Developer caches + git-ignored build outputs (list; -Clean removes)
-    ├── dev_ports.ps1         # Dev servers / databases on TCP ports (list; -Stop stops gracefully)
+    ├── dev_caches.ps1        # Developer caches, build outputs, node_modules/Pods (list; -Clean, -CleanDeps)
+    ├── dev_ports.ps1         # Dev servers / databases on TCP ports with what each is (list; -Stop -All|-Id)
     └── audit_drivers.ps1     # Read-only signed driver & Windows Update driver check
 ```
 
@@ -129,8 +129,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\audit_drivers.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\audit_gaps.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\audit_worktrees.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\audit_apps.ps1
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\dev_caches.ps1   # list only; -Clean after approval
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\dev_ports.ps1    # list only; -Stop [-Id <pid>,...] after approval
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\dev_caches.ps1   # list only; -Clean / -CleanDeps after approval
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\dev_ports.ps1    # list only; -Stop -All | -Stop -Id <pid>,... after the user picks
 # Opt-in (uses package registries): list projects, then check the ones you pick
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\audit_projects.ps1 -List
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\audit_projects.ps1 C:\path\to\project
