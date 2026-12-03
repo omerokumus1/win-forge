@@ -1,4 +1,4 @@
-# FORGE_SPEC (`v1.3.0`)
+# FORGE_SPEC (`v1.4.0`)
 
 The shared contract for the **forge** family of agent skills: [win-forge](https://github.com/omerokumus1/win-forge) (Windows 10/11) and [mac-forge](https://github.com/omerokumus1/mac-forge) (macOS). Each skill lives in its own repository and keeps a copy of this file at its root. A skill declares which spec version it follows in its `SKILL.md` frontmatter (`metadata.forge_spec`).
 
@@ -114,6 +114,7 @@ Every forge skill MUST include these six rules, adapted to its platform's tools:
 - Never bypass OS security (UAC bypasses, disabling SIP, editing protected system volumes).
 - **Removal route order.** (1) the cleanup engine (Mole, or the skill's own verified playbook where there is none), (2) the owning tool's own command (`git worktree remove`, emulator/SDK managers, `docker`, package and version managers, `winget`/`brew`), (3) the owning app, which the user operates with the agent's guidance. An item with none of these is **report only**: never removed with a raw delete. **Exception:** rebuildable developer caches, git-ignored build outputs and dependency folders listed by the skill's own `dev_caches` script may be deleted directly after approval, with each removal logged; they regrow on the next build.
 - **Stopping dev servers.** Graceful stop first, per platform: macOS `SIGTERM` with a wait, never `SIGKILL`; Windows `Stop-Service` for services, otherwise `taskkill /PID <pid>` without `/F` (a close request; `Stop-Process` always terminates hard, `-Force` only skips the prompt), and a headless console server that ignores it is reported for the user to stop in its terminal. A server run by a service manager (`brew services`, Windows services) is stopped through that manager. The agent's own process chain and servers an agent or app started directly are never stopped. Name dependent processes before stopping (e.g. a database a running API uses).
+- **Engine leftovers.** After the cleanup engine's preview, the skill SHOULD list large user-cache folders the engine keeps (its own keep list, protected apps, folders it cannot delete), with the cost of rebuilding each. They are a 🟡 Conditional row the user picks from; the user's own engine whitelist and caches of running apps are never removed.
 - **Never offered for removal:** AI agent conversation history, credentials and settings, the user's own files (shown for review in the file manager only), worktrees or projects with uncommitted work, and anything the audit could not read.
 
 ### 4.3 Phase 4 — Re-Scan

@@ -2,6 +2,17 @@
 
 All notable changes to `win-forge` are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/) as defined in [FORGE_SPEC.md](./FORGE_SPEC.md) Section 8.
 
+## [1.4.0] - 2026-12-03
+
+Follows FORGE_SPEC v1.4.0.
+
+### Added
+- `audit_caches.ps1`: lists `%LOCALAPPDATA%` cache folders of 50 MB or more that no other step cleans (`Cache`, `Code Cache`, `GPUCache`, `cache2`, shader caches, `<app>-updater` downloads, `Spotify\Storage`) with the cost of rebuilding each; `-Clean -Name <names>` removes the folders the user picked (`rd /s /q`, read-only files made writable with `attrib -r` and retried, the Recycle Bin as fallback, `PERMISSION_NEEDED` otherwise). Skips Windows-managed folders (`Microsoft\*` except Edge, `Packages`, `Programs`, `Temp`), the user's keep list `%LOCALAPPDATA%\win-forge\cache_whitelist.txt` (`KEPT`), caches of running apps (`RUNNING`) and folders `audit_disk.ps1`, `audit_gaps.ps1` and `dev_caches.ps1` already own.
+- Phase 2: cache leftovers are a 🟡 row with a per-folder table.
+
+### Changed
+- `FORGE_SPEC.md` 1.4.0: engine leftovers (large caches the cleanup engine keeps) should be listed as a conditional row.
+
 ## [1.3.0] - 2026-12-03
 
 Follows FORGE_SPEC v1.3.0.

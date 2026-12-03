@@ -44,6 +44,7 @@ An interactive, verification-first **Windows 10 & Windows 11** system audit, cle
 - Removes `C:\Windows.old`, `Update Cleanup`, and `Temporary Setup Files` using Windows' built-in Disk Cleanup (`cleanmgr.exe /sagerun:99`).
 - Supports relocating large folders/games to a secondary drive (`D:`) via `robocopy` + `mklink /J`.
 - Lists rebuildable developer caches (Gradle, Kotlin daemon, Android build caches, Visual Studio `ComponentModelCache`, NuGet HTTP cache, old Android Studio / JetBrains version caches), git-ignored build folders and project dependencies (`node_modules`, `Pods`) in git projects (`dev_caches.ps1`); `-Clean` removes caches and build outputs, `-CleanDeps` removes dependencies, each after approval. This is the one direct delete outside Module 1 caches; tracked, uncommitted (`UNIGNORED`) and in-use (`RUNNING`) folders are never removed, and every removal is logged in `%LOCALAPPDATA%\win-forge\changes.log`.
+- Lists `%LOCALAPPDATA%` cache folders of 50 MB or more that no other step cleans (app, browser, GPU shader and dev tool caches, pending app update downloads) with the cost of rebuilding each (`audit_caches.ps1`); `-Clean -Name <names>` removes only the folders the user picked (read-only files made writable first, the Recycle Bin as fallback). Windows-managed folders, the user's keep list (`KEPT`) and caches of running apps (`RUNNING`) are never removed.
 
 ### 3. Known-Folder-Safe OneDrive Disable
 - **Safety Guardrail:** Always checks `User Shell Folders` (`Desktop`, `Personal`, `My Pictures`) **before** touching `OneDrive`. If Known Folder Move redirected your folders into `OneDrive\`, it migrates local files and repoints Windows back to `C:\Users\<user>\Desktop`, `Documents`, and `Pictures` first.
@@ -95,6 +96,7 @@ win-forge/
     ├── lib_roots.ps1         # Shared project-root discovery: usual folders + every profile folder holding a project
     ├── dev_caches.ps1        # Developer caches, build outputs, node_modules/Pods (list; -Clean, -CleanDeps)
     ├── dev_ports.ps1         # Dev servers / databases on TCP ports with what each is (list; -Stop -All|-Id)
+    ├── audit_caches.ps1      # %LOCALAPPDATA% cache folders nothing else cleans (list; -Clean -Name <names>)
     └── audit_drivers.ps1     # Read-only signed driver & Windows Update driver check
 ```
 
@@ -132,6 +134,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\audit_worktrees.ps
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\audit_apps.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\dev_caches.ps1   # list only; -Clean / -CleanDeps after approval
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\dev_ports.ps1    # list only; -Stop -All | -Stop -Id <pid>,... after the user picks
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\audit_caches.ps1 # list only; -Clean -Name "<name>,<name>" after the user picks
 # Opt-in (uses package registries): list projects, then check the ones you pick
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\audit_projects.ps1 -List
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\audit_projects.ps1 C:\path\to\project

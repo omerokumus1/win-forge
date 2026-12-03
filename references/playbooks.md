@@ -68,6 +68,12 @@ cmd /c mklink /J "C:\SourceFolder" "D:\TargetFolder"
 - Dependencies (group 3: git-ignored `node_modules`, `Pods`): `.\scripts\dev_caches.ps1 -CleanDeps`, a separate 🟡 row because each project needs `npm install` / `pnpm install` / `yarn` or `pod install` again (log revert: that command). Same `RUNNING` / `UNIGNORED` rules.
 - Never here: `.venv` / `venv` (Python version-specific), `.nuget\packages` (Module 1 / `dotnet nuget locals`), IDE settings in `%APPDATA%`, emulators and SDKs (§9 owning tools).
 
+### Cache Leftovers in `%LOCALAPPDATA%` — `audit_caches.ps1`
+- List (read-only, after `audit_disk.ps1`): `.\scripts\audit_caches.ps1` (`-MinMB 50` default). Walks `%LOCALAPPDATA%` up to 6 levels for cache folders (`Cache`, `Caches`, `cache2`, `Code Cache`, `GPUCache`, `Dawn*Cache`, `GrShaderCache`, `ShaderCache`, `DXCache`, `GLCache`, `htmlcache`, `Spotify\Storage`) and top-level update downloads (`<app>-updater`, `SquirrelTemp`). Skips `Microsoft\*` (only `Microsoft\Edge` is scanned), `Packages`, `Programs`, `Temp`, `CrashDumps`, `D3DSCache`, the Chrome/Edge `User Data\Default\Cache` and `pip`, `npm-cache`, `lm-studio-updater` (Module 1), `NuGet`, `JetBrains`, `Google\AndroidStudio*` (`dev_caches.ps1`), `Yarn`, `pnpm`, `Docker`, `Android`, `ms-playwright` (`audit_gaps.ps1`, §9 owning tools), and junctions.
+- Flags: `REMOVABLE`, `KEPT(user whitelist)` (a name or path, wildcards allowed, per line in `%LOCALAPPDATA%\win-forge\cache_whitelist.txt`; the user maintains it, never removed), `RUNNING` (a running process's name matches the app folder, or its executable runs from it; close the app, then re-run).
+- Remove the folders the user picked: `.\scripts\audit_caches.ps1 -Clean -Name "Spotify\Storage,cursor-updater"` (names exactly as listed; bare `-Clean` exits 2; no `all`). `rd /s /q` through an environment variable; if the folder stays, `attrib -r` and `rd` again; what is still left goes to the Recycle Bin (`Microsoft.VisualBasic.FileIO.FileSystem.DeleteDirectory`, `SendToRecycleBin`); otherwise `PERMISSION_NEEDED`. Each removal is logged.
+- Cost per row is printed (Spotify re-downloads streamed songs, GPU shaders recompile, browsers re-download pages, update downloads are fetched again).
+
 ### Change Log
 Scripts that change something append one line per change to `%LOCALAPPDATA%\win-forge\changes.log`: `yyyy-MM-dd HH:mm | what changed | revert: <command or none>`. Show the new lines after each step.
 
